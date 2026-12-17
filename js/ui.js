@@ -1,5 +1,5 @@
 /* Small DOM toolkit: element builder, filled icons, toasts, dialogs and the editable fields. */
-import * as fmt from './fmt.js?v=16';
+import * as fmt from './fmt.js?v=18';
 
 export function h(tag, attrs, ...kids) {
   // 'tag.class.class#id'
@@ -228,7 +228,7 @@ export function card(title, opts = {}, ...body) {
 export function badge(text, kind = '') { return h('span.badge', { class: kind ? 'badge-' + kind : '' }, text); }
 
 /* money values colour themselves by sign unless a tone is given ('none' = stay neutral) */
-const autoTone = (v) => (typeof v !== 'string' || !/€$/.test(v) ? '' : v.startsWith('−') ? 'neg' : /^0( €)?$/.test(v) ? '' : 'pos');
+const autoTone = (v) => (typeof v !== 'string' || !/€$/.test(v) ? '' : v.startsWith('−') ? 'neg' : /^0(\s€)?$/.test(v) ? '' : 'pos');
 export function kpi({ label, value, sub, tone, icon: ic, spark, hint }) {
   const t = tone === 'none' ? '' : tone || autoTone(value);
   return h('div.kpi', { class: t ? 'tone-' + t : '', title: hint || null },

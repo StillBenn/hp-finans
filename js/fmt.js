@@ -13,16 +13,16 @@ export function eur(v, opts = {}) {
   const a = Math.abs(v);
   const s = opts.exact ? F2.format(a) : a < 100 && Math.round(a * 100) % 100 !== 0 ? F2.format(a) : F0.format(Math.round(a));
   const sign = Math.round(v * 100) < 0 ? MINUS : opts.sign && Math.round(v) > 0 ? '+' : '';
-  return `${sign}${s} €`;
+  return `${sign}${s}\u00a0€`;
 }
-export function tl(v) { return v == null || !isFinite(v) ? '—' : `${fix(F0.format(v))} ₺`; }
+export function tl(v) { return v == null || !isFinite(v) ? '—' : `${fix(F0.format(v))}\u00a0₺`; }
 export function compact(v) {
   if (v == null || !isFinite(v)) return '—';
   const a = Math.abs(v), sign = v < 0 ? MINUS : '';
-  if (a >= 1e6) return `${sign}${F1.format(a / 1e6)} mn €`;
-  if (a >= 1e4) return `${sign}${F0.format(a / 1e3)} bin €`;
-  if (a >= 1e3) return `${sign}${F1.format(a / 1e3)} bin €`;
-  return `${sign}${F0.format(a)} €`;
+  if (a >= 1e6) return `${sign}${F1.format(a / 1e6)}\u00a0mn\u00a0€`;
+  if (a >= 1e4) return `${sign}${F0.format(a / 1e3)}\u00a0bin\u00a0€`;
+  if (a >= 1e3) return `${sign}${F1.format(a / 1e3)}\u00a0bin\u00a0€`;
+  return `${sign}${F0.format(a)}\u00a0€`;
 }
 export function pct(v, d = 1) {
   if (v == null || !isFinite(v)) return '—';

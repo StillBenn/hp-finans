@@ -1,7 +1,7 @@
-import { h, icon, card, numField, textField, toggle, select, modal, confirmBox, toast, badge } from '../ui.js?v=16';
-import * as fmt from '../fmt.js?v=16';
-import * as store from '../store.js?v=16';
-import { page, note, editable } from './common.js?v=16';
+import { h, icon, card, numField, textField, toggle, select, modal, confirmBox, toast, badge } from '../ui.js?v=18';
+import * as fmt from '../fmt.js?v=18';
+import * as store from '../store.js?v=18';
+import { page, note, editable } from './common.js?v=18';
 
 /* ---------- Ayarlar ---------- */
 const PARAMS = [
