@@ -1,10 +1,10 @@
-import { h, icon, card, kpi, modal, segmented, toast } from '../ui.js?v=32';
-import * as fmt from '../fmt.js?v=32';
-import * as store from '../store.js?v=32';
-import { MONTHS, firstNegative, compute } from '../model.js?v=32';
-import { lineChart, barChart, legend, PALETTE, C } from '../charts.js?v=32';
-import { page, monthTable, note, sum, facts, editable } from './common.js?v=32';
-import { totalCost } from './overview.js?v=32';
+import { h, icon, card, kpi, modal, segmented, toast } from '../ui.js?v=33';
+import * as fmt from '../fmt.js?v=33';
+import * as store from '../store.js?v=33';
+import { MONTHS, firstNegative, compute } from '../model.js?v=33';
+import { lineChart, barChart, legend, PALETTE, C } from '../charts.js?v=33';
+import { page, monthTable, note, sum, facts, editable } from './common.js?v=33';
+import { totalCost } from './overview.js?v=33';
 
 /* ---------- Gelirler ---------- */
 export function revenue() {
@@ -126,19 +126,19 @@ export function cashflow() {
       actions: hasFin ? legend([{ name: 'Kasa', color: C.pos }, { name: 'Ek finansmansız', color: C.warn, dash: true }]) : null },
       lineChart({ series: [{ name: 'Kasa', color: C.line, values: c.closing, area: true },
         ...(hasFin ? [{ name: 'Ek finansmansız', color: C.warn, values: c.beforeFinancing, dash: true }] : [])],
-        negative: true, height: 300, markers: [...(neg != null ? [{ index: neg, label: `${MONTHS[neg]}: eksi` }] : []), ...(neg !== 11 ? [{ index: 11, label: `Yıl sonu ${fmt.eur(c.closing[11])}` }] : [])] })),
+        negative: true, height: 300, markers: [...(neg != null ? [{ index: neg, label: `${MONTHS[neg]} ${fmt.eur(c.closing[neg])}` }] : []), ...(neg !== 11 ? [{ index: 11, label: `Yıl sonu ${fmt.eur(c.closing[11])}`, end: true }] : [])] })),
     card('Giren ve çıkan', { icon: 'scale', sub: 'Aylık nakit', actions: legend([{ name: 'Giren', color: C.revenue }, { name: 'Çıkan', color: C.cost }, { name: 'Net', color: C.net }]) },
       barChart({ series: [{ name: 'Giren', color: C.revenue, values: c.collections.map((v, m) => v + c.vatRefund[m]) },
         { name: 'Çıkan', color: C.cost, values: c.collections.map((v, m) => -(c.stripe[m] + c.commissions[m] + c.operatingPay[m] + c.taxPayments[m])) }], stacked: true,
       totalLabel: 'Net operasyon', totalSigned: true, line: { name: 'Net operasyon', color: C.net, values: c.netOperating }, lineInTip: false, height: 260 })),
     card('Nakit akış tablosu', { icon: 'grid', cls: 'quiet' },
       monthTable('cash', [
-        { label: 'Açılış', values: c.opening, total: 'first', cls: 'strong', spark: false },
+        { label: 'Açılış', values: c.opening, total: 'first', cls: 'strong' },
         { label: 'Kalan sermaye girişi', values: c.capitalIn },
         { label: 'Kişisel harcama iadesi', values: c.refundOut.map((v) => -v) },
         { label: 'Kuruluş giderleri', values: c.setupOut.map((v) => -v) },
         { section: 'Operasyon' },
-        { label: 'Tahsilat', values: c.collections, spark: true },
+        { label: 'Tahsilat', values: c.collections },
         { label: 'Stripe', values: c.stripe.map((v) => -v) },
         { label: 'Prim', values: c.commissions.map((v) => -v) },
         { label: 'Gider ödemeleri', values: c.operatingPay.map((v) => -v), hint: 'KDV dahil' },
@@ -181,11 +181,11 @@ export function pnl() {
         { label: 'Vergi öncesi', values: p.pretax, cls: 'strong' },
         { label: 'Vergi karşılığı', values: p.taxProvision.map((v) => -v) },
         { label: 'Net kâr / zarar', values: p.net, cls: 'strong total' },
-        { label: 'Net marj', values: p.margin, format: (v) => (v == null ? '—' : fmt.pct(v)), total: r.year.margin ?? 'none', negRed: true },
+        { label: 'Net marj', values: p.margin, format: (v) => (v == null ? '—' : fmt.pct(v)), total: r.year.margin ?? 'none', negRed: true, cls: 'mt-pct' },
         { section: 'Bütçe' },
-        { label: 'Net bütçe', values: p.netBudget, hint: 'KDV hariç, rezerv dahil' },
-        { label: 'Bilinen KDV', values: p.knownVat },
-        { label: 'Brüt bütçe', values: p.grossBudget, cls: 'strong' },
+        { label: 'Net bütçe', values: p.netBudget, hint: 'KDV hariç, rezerv dahil', posGreen: false },
+        { label: 'Bilinen KDV', values: p.knownVat, posGreen: false },
+        { label: 'Brüt bütçe', values: p.grossBudget, cls: 'strong', posGreen: false },
       ])));
 }
 

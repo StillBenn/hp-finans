@@ -1,8 +1,8 @@
-/* Hand-built SVG charts: line/area, bars (grouped or stacked), donut and sparkline.
+/* Hand-built SVG charts: line/area, bars (grouped or stacked), donut and category bars.
    They size themselves to their box, redraw on resize, and every chart has a hover tooltip. */
-import { h, s } from './ui.js?v=32';
-import * as fmt from './fmt.js?v=32';
-import { MONTHS } from './model.js?v=32';
+import { h, s, icon } from './ui.js?v=33';
+import * as fmt from './fmt.js?v=33';
+import { MONTHS } from './model.js?v=33';
 
 /* Categorical order for groups and sources, validated on the card surface (#0a1a4f, dark mode):
    lightness band, chroma, CVD and normal-vision separation all pass. Red and green are not in it:
@@ -105,7 +105,7 @@ export function lineChart({ series, labels, height = 260, format = fmt.compact, 
     const all = series.flatMap((x) => x.values).filter((v) => v != null);
     let lo = Math.min(0, ...all), hi = Math.max(0, ...all);
     if (min != null) lo = Math.min(lo, min);
-    const T = ticks(lo, hi, H < 200 ? 3 : 4);
+    const T = ticks(lo, hi, H < 240 ? 3 : 4);
     lo = T[0]; hi = T[T.length - 1];
     const pl = W < 420 ? 60 : PAD.l;
     const iw = W - pl - PAD.r, ih = H - PAD.t - PAD.b;
@@ -117,8 +117,8 @@ export function lineChart({ series, labels, height = 260, format = fmt.compact, 
     const defs = s('defs');
     svg.append(defs);
     const g = axes(svg, { T, Y, pl, W, H, format });
-    const step = W < 520 ? 2 : 1;
-    lab.forEach((l, i) => { if (i % step === 0 || (i === n - 1 && step === 1)) g.append(s('text', { x: X(i), y: H - 8, 'text-anchor': 'middle' }, l)); });
+    const step = W < 420 ? 3 : W < 560 ? 2 : 1;
+    lab.forEach((l, i) => { if (i % step === 0 || (i === n - 1 && (step === 1 || (n - 1) % step >= 2))) g.append(s('text', { x: X(i), y: H - 8, 'text-anchor': 'middle' }, l)); });
     const base = Y(Math.max(lo, Math.min(hi, 0)));
     // zero clips: everything above the zero line, everything below it
     defs.append(s('clipPath', { id: id + 'up' }, s('rect', { x: 0, y: 0, width: W, height: Math.max(0, base) })),
@@ -132,15 +132,15 @@ export function lineChart({ series, labels, height = 260, format = fmt.compact, 
       const closed = `${d}L${f1(pts[n - 1][0])},${f1(base)}L${f1(pts[0][0])},${f1(base)}Z`;
       if (se.area) {
         if (signed(se)) {
-          grad(`${id}p${k}`, C.pos, 0.22, 0.01); grad(`${id}n${k}`, C.neg, 0.24, 0.02, true);
+          grad(`${id}p${k}`, C.pos, 0.16, 0); grad(`${id}n${k}`, C.neg, 0.17, 0, true);
           svg.append(s('path', { d: closed, fill: `url(#${id}p${k})`, 'clip-path': `url(#${id}up)`, class: 'ch-area' }),
             s('path', { d: closed, fill: `url(#${id}n${k})`, 'clip-path': `url(#${id}dn)`, class: 'ch-area' }));
         } else {
-          grad(`${id}a${k}`, se.color, 0.3, 0.01);
+          grad(`${id}a${k}`, se.color, 0.2, 0);
           svg.append(s('path', { d: closed, fill: `url(#${id}a${k})`, class: 'ch-area' }));
         }
       }
-      const line = (color, clip) => s('path', { d, fill: 'none', stroke: color, 'stroke-width': se.width || 2.6, 'stroke-linejoin': 'round', 'stroke-linecap': 'round',
+      const line = (color, clip) => s('path', { d, fill: 'none', stroke: color, 'stroke-width': se.width || 2.4, 'stroke-linejoin': 'round', 'stroke-linecap': 'round',
         'stroke-dasharray': se.dash ? '6 6' : null, 'clip-path': clip ? `url(#${id}${clip})` : null, pathLength: se.dash ? null : 1,
         class: 'ch-line' + (se.dash ? ' dash' : ''), style: `--glow:${color}` });
       if (signed(se)) svg.append(line(C.pos, 'up'), line(C.neg, 'dn'));
@@ -153,20 +153,24 @@ export function lineChart({ series, labels, height = 260, format = fmt.compact, 
       const se = series[mk.series || 0];
       const v = se.values[mk.index], cx = X(mk.index), cy = Y(v);
       const col = mk.color || colorAt(se, v);
-      svg.append(s('circle', { cx, cy, r: 11, fill: col, opacity: 0.16, class: 'ch-halo' }),
-        s('circle', { cx, cy, r: 5.5, fill: col, stroke: '#0a1a4f', 'stroke-width': 2.5, class: 'ch-pt' }));
-      if (mk.label) {
+      svg.append(s('circle', { cx, cy, r: mk.end ? 5 : 4.5, fill: col, stroke: '#030c38', 'stroke-width': 2.5, class: 'ch-pt' }));
+      // on a narrow chart the end label would sit on the line; the dot and the tooltip carry it
+      if (mk.label && !(mk.end && W < 480)) {
         const right = cx > W - 160;
         // put the label on the side away from the incoming line, if it fits
         const prev = mk.index > 0 ? Y(se.values[mk.index - 1] ?? v) : cy;
         const fitsUp = cy > PAD.t + 26, fitsDown = cy + 26 < H - PAD.b;
         const up = right ? (prev > cy ? fitsUp : !fitsDown) : fitsUp;
-        svg.append(s('text', { x: right ? cx - 14 : cx + 14, y: up ? cy - 14 : cy + 22, 'text-anchor': right ? 'end' : 'start', class: 'ch-mark ' + (v < 0 ? 'neg' : 'pos') }, mk.label));
+        const tx = s('text', { x: right ? cx - 14 : cx + 14, y: up ? cy - 14 : cy + 22, 'text-anchor': right ? 'end' : 'start', class: 'ch-mark ' + (v < 0 ? 'neg' : 'pos') }, mk.label);
+        const pill = s('rect', { class: 'ch-pill', rx: 7, ry: 7 });
+        svg.append(pill, tx);
+        // size the pill to the text once it is laid out
+        requestAnimationFrame(() => { try { const b = tx.getBBox(); pill.setAttribute('x', b.x - 8); pill.setAttribute('y', b.y - 4); pill.setAttribute('width', b.width + 16); pill.setAttribute('height', b.height + 8); } catch { /* not rendered */ } });
       }
     }
     // hover
     const cross = s('line', { class: 'ch-cross', y1: PAD.t, y2: PAD.t + ih, x1: 0, x2: 0, visibility: 'hidden' });
-    const dots = series.map(() => s('circle', { r: 5, stroke: '#0a1a4f', 'stroke-width': 2.5, class: 'ch-dot', cx: 0, cy: 0, visibility: 'hidden' }));
+    const dots = series.map(() => s('circle', { r: 5, stroke: '#020a33', 'stroke-width': 2.5, class: 'ch-dot', cx: 0, cy: 0, visibility: 'hidden' }));
     svg.append(cross, ...dots);
     const hit = s('rect', { x: pl, y: 0, width: iw, height: H, fill: 'transparent', class: 'ch-hit' });
     const move = (ev) => {
@@ -281,8 +285,10 @@ export function barChart({ series, labels, height = 260, stacked = false, format
     if (line) {
       const X = (i) => pl + band * (i + 0.5);
       const d = smooth(line.values.map((v, i) => [X(i), Y(v)]));
-      svg.append(s('path', { d, fill: 'none', stroke: line.color || C.net, 'stroke-width': 2.2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', pathLength: 1, class: 'ch-line', style: `--glow:${line.color || C.net}` }));
-      line.values.forEach((v, i) => svg.append(s('circle', { cx: X(i), cy: Y(v), r: 2.6, fill: '#071340', stroke: line.color || C.net, 'stroke-width': 1.6, class: 'ch-pt' })));
+      // a dark casing under the result line keeps it legible where it crosses light bars
+      svg.append(s('path', { d, fill: 'none', stroke: '#07143b', 'stroke-width': 5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', class: 'ch-case' }));
+      svg.append(s('path', { d, fill: 'none', stroke: line.color || C.net, 'stroke-width': 2.4, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', pathLength: 1, class: 'ch-line', style: `--glow:${line.color || C.net}` }));
+      line.values.forEach((v, i) => svg.append(s('circle', { cx: X(i), cy: Y(v), r: 3, fill: '#07143b', stroke: line.color || C.net, 'stroke-width': 1.5, class: 'ch-pt' })));
     }
     const hit = s('rect', { x: pl, y: 0, width: iw, height: H, fill: 'transparent', class: 'ch-hit' });
     const move = (ev) => {
@@ -349,15 +355,18 @@ export function donut({ items, size = 200, center, sub, format = fmt.eur }) {
   return h('div.donut-wrap', { style: { width: size + 'px', height: size + 'px' } }, svg, label);
 }
 
-/* ---------- sparkline ---------- */
-export function sparkline(values, color = C.line, { w = 120, hgt = 34 } = {}) {
-  const lo = Math.min(...values), hi = Math.max(...values);
-  const X = (i) => (i * (w - 4)) / (values.length - 1 || 1) + 2;
-  const Y = (v) => hgt - 3 - ((v - lo) / (hi - lo || 1)) * (hgt - 6);
-  const d = values.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(v).toFixed(1)).join('');
-  return s('svg', { width: w, height: hgt, viewBox: `0 0 ${w} ${hgt}`, class: 'spark', 'aria-hidden': 'true' },
-    s('path', { d, fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }),
-    s('circle', { cx: X(values.length - 1), cy: Y(values[values.length - 1]), r: 2.6, fill: color }));
+/* ---------- category bars ----------
+   one row per group on a shared scale: colour key, name, bar, amount, share. Rows link when href is given. */
+export function catBars(items, { format = fmt.eur, max } = {}) {
+  const total = items.reduce((a, i) => a + Math.max(0, i.value), 0) || 1;
+  const top = max ?? Math.max(1, ...items.map((i) => Math.abs(i.value)));
+  return h('ul.cbars', items.map((it) => {
+    const w = it.value ? Math.max(1.2, (Math.abs(it.value) / top) * 100) : 0;
+    const kids = [h('span.cb-name', h('i', { style: { background: it.color } }), h('span', it.name)),
+      h('span.cb-track', h('span.cb-fill', { style: { width: w + '%', '--c': it.color } })),
+      h('b.cb-val', format(it.value)), h('em.cb-pct', fmt.pct(Math.max(0, it.value) / total))];
+    return h('li', it.href ? h('a.cb-row.go', { href: it.href, title: `${it.name}: ${format(it.value)}` }, kids, icon('chevron', 'cb-go')) : h('div.cb-row', kids));
+  }));
 }
 
 export function legend(items) {

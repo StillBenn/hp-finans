@@ -1,9 +1,9 @@
-import { h, icon, card, kpi, numField, textField, select, toggle, segmented, confirmBox, badge } from '../ui.js?v=32';
-import * as fmt from '../fmt.js?v=32';
-import * as store from '../store.js?v=32';
-import { MONTHS } from '../model.js?v=32';
-import { barChart, donut, legend, PALETTE } from '../charts.js?v=32';
-import { page, monthTable, note, sum, editable, monthOptions } from './common.js?v=32';
+import { h, icon, card, kpi, numField, textField, select, toggle, segmented, confirmBox, badge } from '../ui.js?v=33';
+import * as fmt from '../fmt.js?v=33';
+import * as store from '../store.js?v=33';
+import { MONTHS } from '../model.js?v=33';
+import { barChart, catBars, legend, PALETTE } from '../charts.js?v=33';
+import { page, monthTable, note, sum, editable, monthOptions } from './common.js?v=33';
 
 const open = new Set();
 const filter = { est: false };
@@ -133,9 +133,8 @@ function summaryView() {
     h('div.grid-2',
       card('Aylık gider', { icon: 'receipt', sub: 'Gruplara göre, KDV hariç', cls: 'span-2', actions: legend(series) },
         barChart({ series, stacked: true, height: 270, totalLabel: 'Toplam gider' })),
-      card('Gruplar', { icon: 'cards', sub: 'Yıllık toplam' },
-        h('div.donut-row', donut({ items, size: 184, sub: 'Yıllık gider' }),
-          h('ul.donut-legend', items.map((g, i) => h('li', h('a', { href: '#/giderler/' + plan.groups[i].id }, h('i', { style: { background: g.color } }), h('span', g.name), h('b', fmt.eur(g.value)))))))),
+      card('Gruplar', { sub: `Yıllık toplam ${fmt.eur(sum(items.map((x) => x.value)))} • gruba dokun, kalemleri aç` },
+        catBars(items.map((g, i) => ({ ...g, href: '#/giderler/' + plan.groups[i].id })))),
       card('En büyük kalemler', { icon: 'trend', sub: 'Yıllık' },
         h('ol.top-list', top.map((t) => h('li', h('a', { href: '#/giderler/' + t.gid, style: { '--c': t.color, '--w': (top[0].total ? (t.total / top[0].total) * 100 : 0) + '%' } },
           h('span', t.name, h('em', t.group)), h('b', fmt.eur(t.total)), h('i.top-bar'))))))),

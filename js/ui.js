@@ -1,5 +1,5 @@
 /* Small DOM toolkit: element builder, filled icons, toasts, dialogs and the editable fields. */
-import * as fmt from './fmt.js?v=32';
+import * as fmt from './fmt.js?v=33';
 
 export function h(tag, attrs, ...kids) {
   // 'tag.class.class#id'
@@ -212,7 +212,7 @@ export function segmented(options, value, onChange, { key, small } = {}) {
 /* fold: a key; the card starts closed and only its header shows, so long tables don't crowd the page */
 const openFolds = new Set();
 export function card(title, opts = {}, ...body) {
-  const { sub, actions, cls, icon: ic, fold } = opts;
+  const { sub, actions, cls, fold } = opts;
   const open = !fold || openFolds.has(fold);
   const sec = h('section.card', { class: [cls || '', fold ? 'fold' : '', fold && !open ? 'closed' : ''].join(' ').trim() });
   const toggle = fold ? h('button.btn.btn-ghost.btn-sm.fold-btn', { type: 'button', 'aria-expanded': open ? 'true' : 'false', onclick: () => {
@@ -220,7 +220,7 @@ export function card(title, opts = {}, ...body) {
     const nx = card(title, opts, ...body); sec.replaceWith(nx);
   } }, open ? 'Gizle' : 'Göster', icon('down', open ? 'flip' : '')) : null;
   sec.append(
-    title ? h('header.card-head', h('div.card-title', ic ? h('span.card-ic', icon(ic)) : null, h('div', h('h2', title), sub ? h('p', sub) : null)),
+    title ? h('header.card-head', h('div.card-title', h('div', h('h2', title), sub ? h('p', sub) : null)),
       actions || toggle ? h('div.card-actions', actions, toggle) : null) : null);
   if (open) for (const b of body.flat(Infinity)) if (b != null && b !== false) sec.append(b);
   return sec;
@@ -230,13 +230,13 @@ export function badge(text, kind = '') { return h('span.badge', { class: kind ? 
 
 /* money values colour themselves by sign unless a tone is given ('none' = stay neutral) */
 const autoTone = (v) => (typeof v !== 'string' || !/€$/.test(v) ? '' : v.startsWith('−') ? 'neg' : /^0(\s€)?$/.test(v) ? '' : 'pos');
-export function kpi({ label, value, sub, tone, icon: ic, spark, hint }) {
+/* a metric in a frameless strip: small label, large tabular figure, one quiet line under it */
+export function kpi({ label, value, sub, tone, hint }) {
   const t = tone === 'none' ? '' : tone || autoTone(value);
   return h('div.kpi', { class: t ? 'tone-' + t : '', title: hint || null },
-    h('div.kpi-top', h('span.kpi-label', label), ic ? h('span.kpi-ic', icon(ic)) : null),
+    h('span.kpi-label', label),
     h('div.kpi-value', value),
-    sub ? h('div.kpi-sub', sub) : null,
-    spark || null);
+    sub ? h('div.kpi-sub', sub) : null);
 }
 
 /* restore focus/caret and horizontal scroll after a view re-renders */

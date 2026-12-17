@@ -1,10 +1,10 @@
-import { h, icon, card, stepper, segmented, select, badge } from '../ui.js?v=32';
-import * as fmt from '../fmt.js?v=32';
-import * as store from '../store.js?v=32';
-import { MONTHS, compute, firstNegative } from '../model.js?v=32';
-import { lineChart, barChart, donut, legend, PALETTE, C } from '../charts.js?v=32';
-import { page, monthTable, note, sum, monthOptions } from './common.js?v=32';
-import { openMembersMonth } from './members.js?v=32';
+import { h, icon, card, stepper, segmented, select, badge, kpi } from '../ui.js?v=33';
+import * as fmt from '../fmt.js?v=33';
+import * as store from '../store.js?v=33';
+import { MONTHS, compute, firstNegative } from '../model.js?v=33';
+import { lineChart, barChart, catBars, legend, PALETTE, C } from '../charts.js?v=33';
+import { page, monthTable, note, sum, monthOptions } from './common.js?v=33';
+import { openMembersMonth } from './members.js?v=33';
 
 /* the scenario calculator keeps its numbers while you move around (not saved to the plan).
    null = the plan's own number for that month */
@@ -116,54 +116,55 @@ export function overview(ctx) {
 
   const groups = r.expenses.groups.map((g, i) => ({ name: g.short || g.name, value: sum(g.period), color: PALETTE[i % PALETTE.length], id: g.id }));
 
-  /* the one-glance answer: is the cash enough for the whole year? */
+  /* the one-glance answer: is the cash enough for the whole year? Statement on the left, the year's cash line on the right. */
   const low = cash.closing.indexOf(Math.min(...cash.closing));
   const docUnit = r.breakeven.units.find((u) => u.kind === 'doctor');
   const toScenario = () => document.getElementById('senaryo')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  const stat = (label, value, sub, tone) => h('div.hero-stat', { class: tone ? 'tone-' + tone : '' }, h('dt', label), h('dd', value), sub ? h('span', sub) : null);
-  const hero = h('section.hero', { class: neg != null ? 'tone-bad' : 'tone-good' },
-    h('div.hero-main',
-      h('span.hero-eyebrow', icon(neg != null ? 'warning' : 'ok'), 'Finansal durum'),
-      h('h2', neg != null ? `Kasa ilk kez ${MONTHS[neg]} ayında eksiye düşüyor` : 'Kasa yıl boyunca artıda'),
-      h('div.hero-figure',
-        h('span', neg != null ? `En büyük açık · ${MONTHS[low]} sonu` : 'Kasada kalan · Aralık sonu'),
+  const marks = [];
+  if (neg != null && neg < 10) marks.push({ index: neg, label: `${MONTHS[neg]} ${fmt.eur(cash.closing[neg])}` });
+  if (neg != null && cash.closing[low] < 0 && low < 10 && Math.abs(low - neg) >= 2) marks.push({ index: low, label: `En derin: ${fmt.eur(cash.closing[low])}` });
+  marks.push({ index: 11, label: `Yıl sonu ${fmt.eur(cash.closing[11])}`, color: cash.closing[11] < 0 ? C.bad : C.good, end: true });
+  const hero = h('section.horizon', { class: neg != null ? 'tone-bad' : 'tone-good' },
+    h('div.hz-lead',
+      h('span.hz-eyebrow', h('i'), 'Finansal durum'),
+      h('h2', neg != null ? `Kasa ilk kez ${MONTHS[neg]} ayında eksiye düşüyor.` : 'Kasa yıl boyunca artıda.'),
+      neg != null ? h('p.hz-first', `${MONTHS[neg]} sonu açık `, h('b', fmt.eur(-cash.closing[neg]))) : null,
+      h('div.hz-figure',
+        h('span', neg != null ? `Yılın en büyük açığı · ${MONTHS[low]} sonu` : 'Aralık sonunda kasada kalan'),
         h('b', fmt.eur(neg != null ? -cash.peakGap : cash.closing[11]))),
-      h('p.hero-text', neg != null
+      h('p.hz-text', neg != null
         ? (cash.extraFinancing > 0
           ? 'Girilen ek finansmana rağmen açık kalıyor. Daha fazla ödeme yapan üye ya da ek finansman gerekiyor.'
           : 'Açığı kapatmak için ek finansman ya da daha fazla ödeme yapan üye gerekiyor.')
-        : `Kasanın en düşük olduğu ay ${MONTHS[low]}: ${fmt.eur(cash.closing[low])}.`),
-      h('div.hero-actions',
-        h('button.btn.btn-primary', { type: 'button', onclick: toScenario }, icon('bolt'), 'Senaryo dene'),
-        h('a.btn.btn-ghost.hero-link', { href: '#/nakit' }, 'Nakit akışını incele', icon('chevron')))),
-    h('dl.hero-stats',
-      stat('Ocak başında kasa', fmt.eur(r.capital.janCash), 'Sermaye, iade ve kuruluş sonrası', tone(r.capital.janCash)),
-      stat('Yıllık gelir', fmt.eur(r.year.revenue), `Aralık ayı ${fmt.eur(M.revenue[11])}`, tone(r.year.revenue)),
-      stat('Yıllık gider', fmt.eur(-sum(cost)), 'İşletme, Stripe ve prim dahil', tone(-sum(cost))),
-      stat('Net kâr / zarar', fmt.eur(r.year.net), r.year.margin == null ? 'Gelir yok' : `Marj ${fmt.pct(r.year.margin)}`, tone(r.year.net)),
-      stat('Aralık sonu aktif üye', fmt.count(activeAll[11]), `${fmt.count(M.activeDoctors[11])} bireysel doktor`),
-      stat('Başabaş için doktor', fmt.count(docUnit?.monthly), `Aylık bütçe ${fmt.eur(r.year.netBudget / 12)}`)),
-    ests ? h('a.hero-foot', { href: '#/giderler' }, icon('info'), `${ests} gider kalemi teyit bekliyor`, icon('chevron')) : null);
+        : `Kasanın en düşük olduğu ay ${MONTHS[low]}: ${fmt.eur(cash.closing[low])}.`)),
+    h('div.hz-act',
+      h('button.btn.btn-primary', { type: 'button', onclick: toScenario }, 'Senaryo dene', icon('chevron'))),
+    h('div.hz-chart',
+      h('div.hz-chart-head', h('span', 'Ay sonu kasa', h('em', ' · her ay sonunda bankada kalan para')), h('a.link', { href: '#/nakit' }, 'Nakit akışı', icon('chevron'))),
+      lineChart({ series: [{ name: 'Ay sonu kasa', color: C.line, values: cash.closing, area: true, width: 2.6 }], negative: true, height: window.innerWidth < 640 ? 210 : 300, cls: 'hz-plot', markers: marks,
+        extraRows: (m) => [{ sep: true }, { name: 'Tahsilat', value: fmt.eur(cash.collections[m]) }, { name: 'Ödemeler', value: fmt.eur(-(cash.operatingPay[m] + cash.stripe[m] + cash.commissions[m] + cash.taxPayments[m])) }] })));
 
+  const totalGroups = sum(groups.map((x) => x.value)) || 1;
   return page('Genel Bakış', `${plan.meta.title} • ${fmt.when(store.state.updatedAt)} güncellendi${store.state.updatedBy ? ' • ' + store.state.updatedBy : ''}`, null,
     alerts.length ? h('div.alerts', alerts) : null,
     hero,
-    card('Kasa', { icon: 'bank', cls: 'key', sub: 'Her ay sonunda bankada kalan para', actions: h('a.link', { href: '#/nakit' }, 'Ayrıntı', icon('chevron')) },
-      lineChart({ series: [{ name: 'Ay sonu kasa', color: C.line, values: cash.closing, area: true }], negative: true, height: 280,
-        markers: [...(neg != null && neg < 10 ? [{ index: neg, label: `${MONTHS[neg]}: eksiye düşer` }] : []),
-          { index: 11, label: `Yıl sonu ${fmt.eur(cash.closing[11])}`, color: cash.closing[11] < 0 ? C.bad : C.good, end: true }],
-        extraRows: (m) => [{ sep: true }, { name: 'Tahsilat', value: fmt.eur(cash.collections[m]) }, { name: 'Ödemeler', value: fmt.eur(-(cash.operatingPay[m] + cash.stripe[m] + cash.commissions[m] + cash.taxPayments[m])) }] })),
+    h('div.kpis.kpis-6',
+      kpi({ label: 'Ocak başı kasa', value: fmt.eur(r.capital.janCash), sub: 'Sermaye, iade ve kuruluş sonrası' }),
+      kpi({ label: 'Yıllık gelir', value: fmt.eur(r.year.revenue), sub: `Aralık ayı ${fmt.eur(M.revenue[11])}` }),
+      kpi({ label: 'Yıllık gider', value: fmt.eur(-sum(cost)), sub: 'İşletme, Stripe ve prim dahil' }),
+      kpi({ label: 'Net kâr / zarar', value: fmt.eur(r.year.net), sub: r.year.margin == null ? 'Gelir yok' : `Marj ${fmt.pct(r.year.margin)}` }),
+      kpi({ label: 'Aktif üye', value: fmt.count(activeAll[11]), sub: `Aralık sonu • ${fmt.count(M.activeDoctors[11])} bireysel doktor` }),
+      kpi({ label: 'Başabaş doktor', value: fmt.count(docUnit?.monthly), sub: `Aylık bütçe ${fmt.eur(r.year.netBudget / 12)} için` })),
+    ests ? h('a.ov-pending', { href: '#/giderler' }, icon('info'), h('span', h('b', `${ests} gider kalemi teyit bekliyor.`), ' Tutarları tahmini; teyit edildikçe plan netleşir.'), icon('chevron')) : null,
     h('div#senaryo', scenarioCard(plan, r, neg)),
     h('div.grid-2',
-      card('Gelir ve gider', { icon: 'scale', sub: 'Aylık, vergi öncesi • gelir yukarı, gider aşağı', actions: legend([{ name: 'Gelir', color: C.revenue }, { name: 'Gider', color: C.cost }, { name: 'Kâr / zarar', color: C.net }]) },
+      card('Gelir ve gider', { sub: 'Aylık, vergi öncesi • gelir yukarı, gider aşağı', actions: legend([{ name: 'Gelir', color: C.revenue }, { name: 'Gider', color: C.cost }, { name: 'Kâr / zarar', color: C.net }]) },
         barChart({ series: [{ name: 'Gelir', color: C.revenue, values: M.revenue }, { name: 'Gider', color: C.cost, values: cost.map((v) => -v) }], stacked: true,
           totalLabel: 'Kâr / zarar', totalSigned: true, line: { name: 'Kâr / zarar', color: C.net, values: r.pnl.pretax }, lineInTip: false, height: 280 })),
-      card('Giderlerin dağılımı', { icon: 'receipt', sub: 'Yıllık, KDV hariç', actions: h('a.link', { href: '#/giderler' }, 'Giderler', icon('chevron')) },
-        h('div.donut-row', donut({ items: groups, size: 196, sub: 'Yıllık gider' }),
-          h('ul.donut-legend', groups.map((g) => h('li', h('a', { href: '#/giderler/' + g.id }, h('i', { style: { background: g.color } }), h('span', g.name), h('b', fmt.eur(g.value)),
-            h('em', fmt.pct(g.value / (sum(groups.map((x) => x.value)) || 1))))))))),
+      card('Giderlerin dağılımı', { sub: `Yıllık, KDV hariç • toplam ${fmt.eur(totalGroups)}`, actions: h('a.link', { href: '#/giderler' }, 'Giderler', icon('chevron')) },
+        catBars(groups.map((g) => ({ ...g, href: '#/giderler/' + g.id })))),
     ),
-    card('Ay ay özet', { icon: 'calendar', cls: 'quiet', fold: 'ov', sub: 'Üye, gelir, gider ve kasa; 12 ay tek tabloda' },
+    card('Ay ay özet', { cls: 'quiet', fold: 'ov', sub: 'Üye, gelir, gider ve kasa; 12 ay tek tabloda' },
       monthTable('ov', [
         { label: 'Yeni üye', values: M.newSubs, format: fmt.count, negRed: false },
         { label: 'Aktif üye', values: activeAll, format: fmt.count, total: 'last', negRed: false },

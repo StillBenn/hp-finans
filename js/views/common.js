@@ -1,9 +1,8 @@
 /* Pieces every page uses: page header, the 12-month table and small edit helpers. */
-import { h, icon, numField, badge } from '../ui.js?v=32';
-import * as fmt from '../fmt.js?v=32';
-import * as store from '../store.js?v=32';
-import { MONTHS, MONTHS_SHORT } from '../model.js?v=32';
-import { sparkline, C } from '../charts.js?v=32';
+import { h, icon, numField, badge } from '../ui.js?v=33';
+import * as fmt from '../fmt.js?v=33';
+import * as store from '../store.js?v=33';
+import { MONTHS, MONTHS_SHORT } from '../model.js?v=33';
 
 export const sum = (a) => a.reduce((s, v) => s + (v || 0), 0);
 export const editable = () => store.canEdit();
@@ -42,10 +41,6 @@ export function monthTable(key, rows, { yearLabel = 'Yıl', highlight, neutral }
     const tot = r.total === 'none' ? null : typeof r.total === 'number' ? r.total
       : r.total === 'last' ? r.values[11] : r.total === 'max' ? Math.max(...r.values) : r.total === 'first' ? r.values[0] : sum(r.values);
     const totTone = typeof tot === 'number' ? signClass(r, tot, f(tot)) : '';
-    // a small trend line beside the label when the row actually moves through the year
-    const nums = r.values.map((v) => (typeof v === 'number' && isFinite(v) ? v : 0));
-    const moves = !r.edit && (r.spark || (r.spark !== false && /\b(strong|total)\b/.test(r.cls || ''))) && Math.max(...nums) - Math.min(...nums) > 0.5 && nums.filter((v) => Math.abs(v) > 0.5).length >= 3;
-    const spark = moves ? sparkline(nums, r.color || (totTone === 'neg' ? C.neg : totTone === 'pos' ? C.pos : '#7fb6ff'), { w: 40, hgt: 16 }) : null;
     const cells = r.values.map((v, m) => {
       if (r.edit && can) {
         const e = r.edit;
@@ -61,7 +56,7 @@ export function monthTable(key, rows, { yearLabel = 'Yıl', highlight, neutral }
     return h('tr', { class: [r.cls, r.edit && can ? 'mt-editrow' : ''].filter(Boolean).join(' ') },
       h('th.mt-label', { scope: 'row', title: r.hint || null },
         h('div.mt-lab', r.color ? h('i.mt-dot', { style: { background: r.color } }) : null,
-          h('div.mt-txt', h('span', r.label), r.hint ? h('em.mt-hint', r.hint) : null, r.badge || null), spark)),
+          h('div.mt-txt', h('span', r.label), r.hint ? h('em.mt-hint', r.hint) : null, r.badge || null))),
       cells, h('td.mt-year', { class: totTone }, tot == null ? '' : typeof tot === 'number' && Math.abs(tot) < 0.005 ? h('span.zero', '–') : f(tot)));
   });
   const wrap = h('div.mt-wrap', { 'data-scroll': key }, h('table.mt', h('thead', head), h('tbody', body)));
