@@ -1,5 +1,5 @@
 /* Small DOM toolkit: element builder, filled icons, toasts, dialogs and the editable fields. */
-import * as fmt from './fmt.js?v=6';
+import * as fmt from './fmt.js?v=8';
 
 export function h(tag, attrs, ...kids) {
   // 'tag.class.class#id'

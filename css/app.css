@@ -182,10 +182,8 @@ textarea.txt { resize: vertical; min-height: 44px; }
 .card.quiet .card-ic { width: 22px; height: 36px; background: none; border: 0; }
 .qc-reset { justify-self: start; gap: 6px; margin-top: 2px; }
 .qc-reset .ic { width: 17px; height: 17px; }
-.mt-next { position: absolute; top: 50%; z-index: 3; width: 34px; height: 34px; margin-top: -17px; display: none; place-items: center; border-radius: 50%; cursor: pointer;
-  border: 1px solid rgba(125, 193, 255, .45); background: rgba(6, 21, 68, .95); color: var(--accent-soft); box-shadow: 0 8px 22px rgba(0, 0, 0, .45); }
-.mt-next:hover { background: #0c2a6e; color: var(--text); }
-.mt-box.more .mt-next { display: grid; }
+.mt-next { display: none; justify-self: end; margin-top: 10px; }
+.mt-box.more .mt-next { display: inline-flex; }
 .pay-when { display: inline-flex; align-items: center; gap: 4px; color: var(--accent-soft); font-weight: 600; }
 .pay-when .ic { width: 14px; height: 14px; }
 .card-title { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
@@ -284,10 +282,10 @@ textarea.txt { resize: vertical; min-height: 44px; }
 
 /* ===== Month table ===== */
 .mt-wrap { overflow-x: auto; margin: 0 -22px; padding: 0 22px; scrollbar-width: thin; }
-.mt-box { position: relative; min-width: 0; }
+.mt-box { position: relative; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
 .mt-box.more .mt .mt-year { box-shadow: -14px 0 18px -12px rgba(0, 3, 20, .95), -1px 0 0 var(--line-strong); }
 .mt, .lt { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
-.mt th, .mt td { padding: 9px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.mt th, .mt td { padding: 9px 7px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
 .mt thead th { font-size: 11.5px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: .06em; border-bottom-color: var(--line-strong); }
 .mt .mt-label { position: sticky; left: -22px; z-index: 1; text-align: left; background: var(--navy-850); min-width: 150px; font-weight: 600; color: var(--text-muted); box-shadow: 1px 0 0 var(--line); }
 .mt thead .mt-label { background: var(--navy-850); }

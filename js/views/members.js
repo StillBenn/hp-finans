@@ -1,10 +1,10 @@
-import { h, icon, card, stepper, segmented, numField, badge, toast } from '../ui.js?v=6';
-import * as fmt from '../fmt.js?v=6';
-import * as store from '../store.js?v=6';
-import { MONTHS, MONTHS_SHORT, MEMBER_TYPES } from '../model.js?v=6';
-import { barChart, legend, PALETTE } from '../charts.js?v=6';
-import { page, monthTable, note, sum, editable } from './common.js?v=6';
-import { totalCost } from './overview.js?v=6';
+import { h, icon, card, stepper, segmented, numField, badge, toast } from '../ui.js?v=8';
+import * as fmt from '../fmt.js?v=8';
+import * as store from '../store.js?v=8';
+import { MONTHS, MONTHS_SHORT, MEMBER_TYPES } from '../model.js?v=8';
+import { barChart, legend, PALETTE } from '../charts.js?v=8';
+import { page, monthTable, note, sum, editable } from './common.js?v=8';
+import { totalCost } from './overview.js?v=8';
 
 const ui = { month: 0, mode: 'new', view: 'cards' };
 

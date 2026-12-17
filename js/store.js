@@ -2,7 +2,7 @@
    Every edit is a small operation: applied locally at once (instant numbers), then sent in a batch.
    The server applies the same operations to the latest plan, so two people editing different
    fields never overwrite each other. */
-import { compute } from './model.js?v=6';
+import { compute } from './model.js?v=8';
 
 export const API = location.hostname === 'localhost' || location.hostname === '127.0.0.1'
   ? (new URLSearchParams(location.search).get('api') || 'https://hp-finans-api.healthperiaglobal.workers.dev')
