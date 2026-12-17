@@ -1,8 +1,8 @@
 /* Pieces every page uses: page header, the 12-month table and small edit helpers. */
-import { h, icon, numField, badge } from '../ui.js?v=5';
-import * as fmt from '../fmt.js?v=5';
-import * as store from '../store.js?v=5';
-import { MONTHS, MONTHS_SHORT } from '../model.js?v=5';
+import { h, icon, numField, badge } from '../ui.js?v=6';
+import * as fmt from '../fmt.js?v=6';
+import * as store from '../store.js?v=6';
+import { MONTHS, MONTHS_SHORT } from '../model.js?v=6';
 
 export const sum = (a) => a.reduce((s, v) => s + (v || 0), 0);
 export const editable = () => store.canEdit();
@@ -52,8 +52,15 @@ export function monthTable(key, rows, { yearLabel = 'Yıl', highlight } = {}) {
 
 /* a soft shadow on the right edge while a wide table still has columns hidden to the right */
 export function scrollHint(wrap) {
-  const box = h('div.mt-box', wrap);
-  const update = () => box.classList.toggle('more', wrap.scrollLeft + wrap.clientWidth < wrap.scrollWidth - 2);
+  const next = h('button.mt-next', { type: 'button', 'aria-label': 'Diğer aylar', title: 'Diğer aylar',
+    onclick: () => wrap.scrollBy({ left: Math.max(200, wrap.clientWidth * 0.6), behavior: 'smooth' }) }, icon('chevron'));
+  const box = h('div.mt-box', wrap, next);
+  const update = () => {
+    const more = wrap.scrollLeft + wrap.clientWidth < wrap.scrollWidth - 2;
+    box.classList.toggle('more', more);
+    const year = more && wrap.querySelector('thead .mt-year');
+    if (year) next.style.right = `${Math.round(box.getBoundingClientRect().right - year.getBoundingClientRect().left + 10)}px`;
+  };
   wrap.addEventListener('scroll', update, { passive: true });
   new ResizeObserver(update).observe(wrap);
   return box;

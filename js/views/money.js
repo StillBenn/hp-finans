@@ -1,10 +1,10 @@
-import { h, icon, card, kpi } from '../ui.js?v=5';
-import * as fmt from '../fmt.js?v=5';
-import * as store from '../store.js?v=5';
-import { MONTHS, firstNegative } from '../model.js?v=5';
-import { lineChart, barChart, legend, PALETTE, C } from '../charts.js?v=5';
-import { page, monthTable, note, sum, facts, editable } from './common.js?v=5';
-import { totalCost } from './overview.js?v=5';
+import { h, icon, card, kpi } from '../ui.js?v=6';
+import * as fmt from '../fmt.js?v=6';
+import * as store from '../store.js?v=6';
+import { MONTHS, firstNegative } from '../model.js?v=6';
+import { lineChart, barChart, legend, PALETTE, C } from '../charts.js?v=6';
+import { page, monthTable, note, sum, facts, editable } from './common.js?v=6';
+import { totalCost } from './overview.js?v=6';
 
 /* ---------- Gelirler ---------- */
 export function revenue() {
@@ -21,7 +21,7 @@ export function revenue() {
       card('Aylık tekrarlayan gelir', { icon: 'trend', sub: 'Ödeme yapan üyelerin aylık değeri ve tahsil edilen', actions: legend([{ name: 'MRR', color: C.revenue }, { name: 'Tahsilat', color: C.cost, dash: true }]) },
         lineChart({ series: [{ name: 'MRR', color: C.revenue, values: M.mrr, area: true }, { name: 'Tahsilat', color: C.cost, values: M.revenue, dash: true }], height: 240 })),
       card('Kaynağa göre', { icon: 'users', sub: 'Tahsilat', actions: legend(series) }, barChart({ series, stacked: true, height: 240, totalLabel: 'Toplam' }))),
-    card('Gelir tablosu', { icon: 'grid' },
+    card('Gelir tablosu', { icon: 'grid', cls: 'quiet' },
       monthTable('rev', [
         { section: 'Üyeler' },
         { label: 'Ödeme yapan abone', values: M.paidSubs, format: fmt.count, total: 'last', negRed: false },
@@ -76,7 +76,7 @@ export function cashflow() {
       barChart({ series: [{ name: 'Giren', color: C.revenue, values: c.collections.map((v, m) => v + c.vatRefund[m]) },
         { name: 'Çıkan', color: C.cost, values: c.collections.map((v, m) => c.stripe[m] + c.commissions[m] + c.operatingPay[m] + c.taxPayments[m]) }],
       line: { name: 'Net operasyon', color: C.net, values: c.netOperating }, height: 240 })),
-    card('Nakit akış tablosu', { icon: 'grid' },
+    card('Nakit akış tablosu', { icon: 'grid', cls: 'quiet' },
       monthTable('cash', [
         { label: 'Açılış', values: c.opening, total: 'first', cls: 'strong' },
         { label: 'Kalan sermaye girişi', values: c.capitalIn },
@@ -113,7 +113,7 @@ export function pnl() {
       kpi({ label: 'Net kâr / zarar', value: fmt.eur(r.year.net), sub: r.year.margin == null ? '' : `Marj ${fmt.pct(r.year.margin)}`, tone: r.year.net < 0 ? 'bad' : 'good', icon: 'target' })),
     card('Birikimli net sonuç', { icon: 'trend', sub: 'Yıl başından bu yana toplam kâr veya zarar' },
       lineChart({ series: [{ name: 'Birikimli net', color: C.net, values: r.breakeven.cumNet, area: true }], negative: true, height: 240 })),
-    card('Kâr ve zarar tablosu', { icon: 'grid' },
+    card('Kâr ve zarar tablosu', { icon: 'grid', cls: 'quiet' },
       monthTable('pnl', [
         { label: 'Gelir', values: r.members.revenue, cls: 'strong' },
         { label: 'İşletme giderleri', values: p.opex.map((v) => -v) },
@@ -151,7 +151,7 @@ export function taxes() {
         { label: 'Almanya KDV', value: fmt.pct(P.deVat) }, { label: 'Türkiye KDV', value: fmt.pct(P.trVat) },
         { label: 'Devreden zarar', value: fmt.eur(P.lossCarryforward) },
       ])),
-    card('Vergi', { icon: 'grid' },
+    card('Vergi', { icon: 'grid', cls: 'quiet' },
       monthTable('tax', [
         { label: 'Vergi öncesi sonuç', values: t.pretax },
         { label: 'Matrah', values: t.base, hint: 'Aralıkta' },
@@ -162,7 +162,7 @@ export function taxes() {
         { label: 'Vergi ödemesi', values: t.taxPayments, edit: { kind: 'eur', min: 0, path: (m) => ['taxes', 'payments', m], what: (m, v) => `${MONTHS[m]} vergi ödemesi: ${fmt.eur(v)}` } },
         { label: 'Ödenecek vergi', values: t.taxDue, total: 'last', cls: 'strong total' },
       ])),
-    card('KDV', { icon: 'grid', sub: 'İade tutarları nakit akışına girer' },
+    card('KDV', { icon: 'grid', cls: 'quiet', sub: 'İade tutarları nakit akışına girer' },
       monthTable('vat', [
         { label: 'Ödenen KDV', values: t.vatPaid },
         { label: 'İndirilebilir KDV', values: t.vatDeductible },

@@ -1,10 +1,10 @@
-import { h, icon, card, stepper, segmented, numField, badge, toast } from '../ui.js?v=5';
-import * as fmt from '../fmt.js?v=5';
-import * as store from '../store.js?v=5';
-import { MONTHS, MONTHS_SHORT, MEMBER_TYPES } from '../model.js?v=5';
-import { barChart, legend, PALETTE } from '../charts.js?v=5';
-import { page, monthTable, note, sum, editable } from './common.js?v=5';
-import { totalCost } from './overview.js?v=5';
+import { h, icon, card, stepper, segmented, numField, badge, toast } from '../ui.js?v=6';
+import * as fmt from '../fmt.js?v=6';
+import * as store from '../store.js?v=6';
+import { MONTHS, MONTHS_SHORT, MEMBER_TYPES } from '../model.js?v=6';
+import { barChart, legend, PALETTE } from '../charts.js?v=6';
+import { page, monthTable, note, sum, editable } from './common.js?v=6';
+import { totalCost } from './overview.js?v=6';
 
 const ui = { month: 0, mode: 'new', view: 'cards' };
 
@@ -166,7 +166,7 @@ export function members(ctx) {
   return page('Doktor ve Üyeler', 'Her ay kaç doktor, hastane ve klinik katılacağını yaz; gelir, gider ve kasa anında hesaplanır.',
     h('div.page-actions-row',
       segmented([{ value: 'new', label: 'Yeni katılan' }, { value: 'active', label: 'Toplam aktif' }], ui.mode, (v) => { ui.mode = v; rerender(); }, { key: 'mode' }),
-      segmented([{ value: 'cards', label: 'Kartlar', icon: 'cards' }, { value: 'table', label: 'Tablo', icon: 'grid' }], ui.view, (v) => { ui.view = v; rerender(); }, { key: 'view' })),
+      segmented([{ value: 'cards', label: 'Aylık giriş', icon: 'cards' }, { value: 'table', label: 'Yıllık tablo', icon: 'grid' }], ui.view, (v) => { ui.view = v; rerender(); }, { key: 'view' })),
     !can ? note('İzleyici yetkisiyle girdin. Rakamları görebilirsin, değiştiremezsin.') : null,
     ui.mode === 'active' && ui.view === 'cards' ? note('Toplam aktif modunda ay sonundaki toplam sayıyı yazarsın. Bir ayı değiştirmek, sonraki ayları da aynı farkla kaydırır.') : null,
     h('div.rail-block', rail(), payStart()),

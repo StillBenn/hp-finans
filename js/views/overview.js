@@ -1,76 +1,98 @@
-import { h, icon, card, stepper, segmented, select, badge } from '../ui.js?v=5';
-import * as fmt from '../fmt.js?v=5';
-import * as store from '../store.js?v=5';
-import { MONTHS, compute, firstNegative } from '../model.js?v=5';
-import { lineChart, barChart, donut, legend, PALETTE, C } from '../charts.js?v=5';
-import { page, monthTable, note, sum, monthOptions } from './common.js?v=5';
+import { h, icon, card, stepper, segmented, select, badge } from '../ui.js?v=6';
+import * as fmt from '../fmt.js?v=6';
+import * as store from '../store.js?v=6';
+import { MONTHS, compute, firstNegative } from '../model.js?v=6';
+import { lineChart, barChart, donut, legend, PALETTE, C } from '../charts.js?v=6';
+import { page, monthTable, note, sum, monthOptions } from './common.js?v=6';
 
-/* the scenario calculator keeps its numbers while you move around (not saved to the plan) */
-const calc = { doctor: 100, hospital: 0, clinic: 0, share: 'all', month: null };
+/* the scenario calculator keeps its numbers while you move around (not saved to the plan).
+   null = the plan's own number for that month */
+const calc = { month: null, doctor: null, hospital: null, clinic: null, share: 'plan' };
+const KINDS = [['doctor', 'Ödeme yapan doktor'], ['hospital', 'Ödeme yapan hastane'], ['clinic', 'Ödeme yapan klinik']];
 
 export function totalCost(r) {
   return r.pnl.operatingCost.map((v, m) => v + r.fees.stripe[m] + r.fees.commissionTotal[m]);
 }
 
-const SHARES = { all: 1, half: 0.5, none: 0 };
-function runScenario(plan, counts) {
-  const sc = { id: 'q', name: 'Senaryo', doctor: counts.doctor, hospital: counts.hospital, clinic: counts.clinic, packages: 0, perPackage: 10, commissionShare: SHARES[calc.share] };
-  return compute({ ...plan, scenarios: [sc] }).scenarios[0];
+/* members who pay in month m according to the plan, by kind */
+function planCounts(r, m) {
+  const out = {};
+  for (const [k] of KINDS) out[k] = r.members.sources.reduce((a, s) => a + s.paid[k][m], 0);
+  return out;
 }
 
-/* one month of the real plan, with this month's collections, Stripe and commission replaced by the scenario's.
-   Same formula as the cash flow: closing = after moves + net operating + financing */
-function monthWith(r, m, out) {
+/* the plan's share of paying members that carry a sales commission (by revenue) */
+function planShare(plan, r, m) {
+  const pr = plan.prices;
+  const value = (s, mm, key) => KINDS.reduce((a, [k]) => a + s[key][k][mm] * (Number(pr[k]) || 0), 0);
+  const total = r.members.sources.reduce((a, s) => a + value(s, m, 'paid'), 0);
+  if (total > 0) return r.members.sources.reduce((a, s) => a + (s.commission ? value(s, m, 'paid') : 0), 0) / total;
+  const act = r.members.sources.reduce((a, s) => a + value(s, m, 'active'), 0);
+  return act > 0 ? r.members.sources.reduce((a, s) => a + (s.commission ? value(s, m, 'active') : 0), 0) / act : 1;
+}
+
+/* the plan's month m, changed only by the difference between the scenario's members and the plan's.
+   With the plan's own numbers every line equals the cash-flow page exactly. */
+function scenarioMonth(plan, r, m) {
+  const base = planCounts(r, m);
+  const cur = Object.fromEntries(KINDS.map(([k]) => [k, calc[k] ?? base[k]]));
+  const share = calc.share === 'plan' ? planShare(plan, r, m) : calc.share === 'all' ? 1 : 0;
+  const run = (c) => compute({ ...plan, scenarios: [{ id: 'q', name: 'Senaryo', ...c, packages: 0, perPackage: 10, commissionShare: share }] }).scenarios[0];
+  const k = r.members.coll[m];
+  const b = run(base), now = run(cur);
+  const dRev = (now.revenue - b.revenue) * k, dFees = (now.stripe + now.commission - b.stripe - b.commission) * k;
   const c = r.cash;
-  const bills = c.operatingPay[m] + c.taxPayments[m] - c.vatRefund[m];
-  return { opening: c.opening[m], moves: c.afterMoves[m] - c.opening[m], bills, financing: c.financing[m],
-    closing: c.afterMoves[m] + out.revenue - out.stripe - out.commission - bills + c.financing[m] };
-}
-
-/* how many more paying doctors this month needs so the closing cash is not below zero */
-function doctorsNeeded(plan, r, m, closing) {
-  if (closing >= 0) return 0;
-  const base = runScenario(plan, calc), next = runScenario(plan, { ...calc, doctor: calc.doctor + 1 });
-  const per = next.contribution - base.contribution;
-  if (!(per > 0)) return null;
-  let n = Math.ceil(-closing / per - 1e-9);
-  for (let i = 0; i < 4 && monthWith(r, m, runScenario(plan, { ...calc, doctor: calc.doctor + n })).closing < 0; i++) n++;
-  return n;
+  const closing = c.closing[m] + dRev - dFees;
+  let need = 0;
+  if (closing < 0) {
+    const per = (run({ ...cur, doctor: cur.doctor + 1 }).contribution - now.contribution) * k;
+    if (per > 0) {
+      need = Math.ceil(-closing / per - 1e-9);
+      const at = (n) => closing + (run({ ...cur, doctor: cur.doctor + n }).contribution - now.contribution) * k;
+      for (let i = 0; i < 4 && at(need) < 0; i++) need++;
+    } else need = null;
+  }
+  return { base, cur, changed: KINDS.some(([kk]) => calc[kk] != null && calc[kk] !== base[kk]), opening: c.opening[m], moves: c.afterMoves[m] - c.opening[m],
+    revenue: r.members.revenue[m] + dRev, fees: c.stripe[m] + c.commissions[m] + dFees,
+    bills: c.operatingPay[m] + c.taxPayments[m] - c.vatRefund[m], financing: c.financing[m], closing, planClosing: c.closing[m], need };
 }
 
 function scenarioCard(plan, r, neg) {
   const m = calc.month ?? (neg ?? 0);
-  const out = runScenario(plan, calc);
-  const mw = monthWith(r, m, out);
-  const ok = mw.closing >= 0;
-  const need = ok ? 0 : doctorsNeeded(plan, r, m, mw.closing);
-  const budgetGap = out.gap;
-  const field = (key, label) => h('div.qc-field', h('span', label), stepper({ value: calc[key], key: 'qc:' + key, label, onCommit: (v) => { calc[key] = v; rerender(); } }));
-  const row = (label, v, cls = '') => h('div.qc-row', { class: cls }, h('span', label), h('b', fmt.eur(v, { sign: cls !== 'strong' && cls !== 'first' })));
-  return card('Bu ay kaç üye ödeme yaparsa kasa ne olur?', { icon: 'bolt', cls: 'qc', sub: 'Seçtiğin ayda ödeme yapan üye sayısını değiştir. Denemen mevcut planı etkilemez.',
-    actions: badge('Plana kaydedilmez', '') },
+  const sm = scenarioMonth(plan, r, m);
+  const ok = sm.closing >= 0;
+  const diff = sm.closing - sm.planClosing;
+  const field = (key, label) => h('div.qc-field', h('span', label), stepper({ value: sm.cur[key], key: `qc:${key}:${m}`, label, onCommit: (v) => { calc[key] = v; rerender(); } }));
+  const row = (label, v, first) => h('div.qc-row', h('span', label), h('b', fmt.eur(v, { sign: !first })));
+  const next = m < 11 ? `${MONTHS[m + 1]} ayında` : '2028 Ocak ayında';
+  return card(`${MONTHS[m]} ayında kaç üye ödeme yaparsa kasa nasıl değişir?`, { icon: 'bolt', cls: 'qc key',
+    sub: `Plandaki sayılarla başlar; ödeme yapan üyeleri değiştirerek dene. ${MONTHS[m]} ayında yeni katılanlar ${next} ödeme yapar.`,
+    actions: badge('Plana kaydedilmez', 'info') },
     h('div.qc-grid',
       h('div.qc-inputs',
-        h('div.qc-field', h('span', 'Ay'), select({ value: m + 1, options: monthOptions, key: 'qc:month', label: 'Ay', cls: 'qc-month', onChange: (v) => { calc.month = Number(v) - 1; rerender(); } })),
-        field('doctor', 'Doktor'), field('hospital', 'Hastane'), field('clinic', 'Klinik'),
-        h('div.qc-field', h('span', 'Primli satış payı'), segmented([{ value: 'all', label: 'Hepsi' }, { value: 'half', label: 'Yarısı' }, { value: 'none', label: 'Yok' }],
-          calc.share, (v) => { calc.share = v; rerender(); }, { key: 'qc:share', small: true }))),
+        h('div.qc-field', h('span', 'Ay'), select({ value: m + 1, options: monthOptions, key: 'qc:month', label: 'Ay', cls: 'qc-month',
+          onChange: (v) => { calc.month = Number(v) - 1; for (const [k] of KINDS) calc[k] = null; rerender(); } })),
+        KINDS.map(([k, l]) => field(k, l)),
+        h('div.qc-field', h('span', 'Satış primi'), segmented([{ value: 'plan', label: 'Plandaki gibi' }, { value: 'all', label: 'Hepsi primli' }, { value: 'none', label: 'Primsiz' }],
+          calc.share, (v) => { calc.share = v; rerender(); }, { key: 'qc:share', small: true })),
+        sm.changed ? h('button.link.qc-reset', { type: 'button', onclick: () => { for (const [k] of KINDS) calc[k] = null; rerender(); } }, icon('undo'), 'Plan değerlerine dön') : null),
       h('div.qc-out',
-        h('div.qc-flow-title', `${MONTHS[m]} ayı, bu üyelerle`),
-        row(m === 0 ? 'Ay başı kasa (devreden)' : 'Ay başı kasa', mw.opening, 'first'),
-        mw.moves ? row('Sermaye, iade ve kuruluş', mw.moves) : null,
-        row('Üye tahsilatı', out.revenue),
-        row('Stripe ve satış primi', -(out.stripe + out.commission)),
-        row('Giderler ve vergiler', -mw.bills),
-        mw.financing ? row('Ek finansman', mw.financing) : null,
+        h('div.qc-flow-title', `${MONTHS[m]} ayı${sm.changed ? ', bu üyelerle' : ', plandaki gibi'}`),
+        row(m === 0 ? 'Ay başı kasa (devreden)' : 'Ay başı kasa', sm.opening, true),
+        sm.moves ? row('Sermaye, iade ve kuruluş', sm.moves) : null,
+        row('Üye tahsilatı', sm.revenue),
+        row('Stripe ve satış primi', -sm.fees),
+        row('Giderler ve vergiler', -sm.bills),
+        sm.financing ? row('Ek finansman', sm.financing) : null,
         h('div.qc-final', { class: ok ? 'good' : 'bad' },
-          h('div.qc-close', h('span', `${MONTHS[m]} sonu kasa`), h('b', fmt.eur(mw.closing))),
+          h('div.qc-close', h('span', `${MONTHS[m]} sonu kasa`), h('b', fmt.eur(sm.closing))),
           h('div.qc-result', icon(ok ? 'ok' : 'warning'),
-          h('div',
-            h('b', ok ? `${MONTHS[m]} sonunda kasada ${fmt.eur(mw.closing)} kalır.`
-              : need == null ? `${MONTHS[m]} sonunda kasa ${fmt.eur(-mw.closing)} eksikte kalır.`
-                : `Kasanın eksiye düşmemesi için ${fmt.count(need)} doktor daha gerekiyor.`),
-            h('span', `Ay başı kasa planındaki gerçek rakam. Aylık ortalama bütçeye göre bu üyeler ${fmt.eur(budgetGap, { sign: true })} ${budgetGap >= 0 ? 'fazla' : 'eksik'} bırakıyor.`)))))));
+            h('div',
+              h('b', ok ? `${MONTHS[m]} sonunda kasada ${fmt.eur(sm.closing)} kalır.`
+                : sm.need == null ? `${MONTHS[m]} sonunda kasa ${fmt.eur(-sm.closing)} eksikte kalır.`
+                  : `Kasanın eksiye düşmemesi için ${fmt.count(sm.need)} ödeme yapan doktor daha gerekiyor.`),
+              h('span', sm.changed ? `Plandaki ${MONTHS[m]} sonu kasa ${fmt.eur(sm.planClosing)}. Bu denemenin farkı ${fmt.eur(diff, { sign: true })}.`
+                : 'Ay başı kasa, giderler ve vergiler planın kendi rakamlarıdır.')))))));
 }
 
 let rerender = () => {};
@@ -96,14 +118,14 @@ export function overview(ctx) {
   const hero = h('section.hero', { class: neg != null ? 'tone-bad' : 'tone-good' },
     h('div.hero-main',
       h('span.hero-eyebrow', icon(neg != null ? 'warning' : 'ok'), 'Finansal durum'),
-      h('h2', neg != null ? `Kasa ${MONTHS[neg]} ayında eksiye düşüyor` : 'Kasa yıl boyunca artıda'),
+      h('h2', neg != null ? `Kasa ilk kez ${MONTHS[neg]} ayında eksiye düşüyor` : 'Kasa yıl boyunca artıda'),
       h('div.hero-figure',
-        h('b', fmt.eur(neg != null ? -cash.peakGap : cash.closing[11])),
-        h('span', neg != null ? `En büyük açık, ${MONTHS[low]} sonunda` : 'Aralık sonunda kasada kalan')),
+        h('span', neg != null ? `En büyük açık · ${MONTHS[low]} sonu` : 'Kasada kalan · Aralık sonu'),
+        h('b', fmt.eur(neg != null ? -cash.peakGap : cash.closing[11]))),
       h('p.hero-text', neg != null
         ? (cash.extraFinancing > 0
-          ? `Girilen ${fmt.eur(cash.extraFinancing)} ek finansmana rağmen açık kalıyor. Daha fazla üye ya da ek finansman gerekiyor.`
-          : `Planın aksamaması için en az ${fmt.eur(cash.peakGap)} ek finansman ya da daha fazla ödeme yapan üye gerekiyor.`)
+          ? 'Girilen ek finansmana rağmen açık kalıyor. Daha fazla ödeme yapan üye ya da ek finansman gerekiyor.'
+          : 'Açığı kapatmak için ek finansman ya da daha fazla ödeme yapan üye gerekiyor.')
         : `Kasanın en düşük olduğu ay ${MONTHS[low]}: ${fmt.eur(cash.closing[low])}.`),
       h('div.hero-actions',
         h('button.btn.btn-primary', { type: 'button', onclick: toScenario }, icon('bolt'), 'Senaryo dene'),
@@ -120,7 +142,7 @@ export function overview(ctx) {
   return page('Genel Bakış', `${plan.meta.title} • ${fmt.when(store.state.updatedAt)} güncellendi${store.state.updatedBy ? ' • ' + store.state.updatedBy : ''}`, null,
     alerts.length ? h('div.alerts', alerts) : null,
     hero,
-    card('Kasa', { icon: 'bank', sub: 'Her ay sonunda bankada kalan para', actions: h('a.link', { href: '#/nakit' }, 'Ayrıntı', icon('chevron')) },
+    card('Kasa', { icon: 'bank', cls: 'key', sub: 'Her ay sonunda bankada kalan para', actions: h('a.link', { href: '#/nakit' }, 'Ayrıntı', icon('chevron')) },
       lineChart({ series: [{ name: 'Ay sonu kasa', color: C.line, values: cash.closing, area: true }], negative: true, height: 280,
         markers: [...(neg != null && neg < 10 ? [{ index: neg, label: `${MONTHS[neg]}: eksiye düşer` }] : []),
           { index: 11, label: `Yıl sonu ${fmt.eur(cash.closing[11])}`, color: cash.closing[11] < 0 ? C.bad : C.good, end: true }],
@@ -135,7 +157,7 @@ export function overview(ctx) {
           h('ul.donut-legend', groups.map((g) => h('li', h('a', { href: '#/giderler/' + g.id }, h('i', { style: { background: g.color } }), h('span', g.name), h('b', fmt.eur(g.value)),
             h('em', fmt.pct(g.value / (sum(groups.map((x) => x.value)) || 1))))))))),
     ),
-    card('Ay ay özet', { icon: 'calendar', sub: 'Bir sayıya tıklayıp ayrıntısına ilgili sayfadan bakabilirsin' },
+    card('Ay ay özet', { icon: 'calendar', cls: 'quiet', sub: 'Bir sayıya tıklayıp ayrıntısına ilgili sayfadan bakabilirsin' },
       monthTable('ov', [
         { label: 'Yeni üye', values: M.newSubs, format: fmt.count, negRed: false },
         { label: 'Aktif üye', values: activeAll, format: fmt.count, total: 'last', negRed: false },

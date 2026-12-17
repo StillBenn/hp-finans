@@ -2,7 +2,7 @@
    Every edit is a small operation: applied locally at once (instant numbers), then sent in a batch.
    The server applies the same operations to the latest plan, so two people editing different
    fields never overwrite each other. */
-import { compute } from './model.js?v=5';
+import { compute } from './model.js?v=6';
 
 export const API = location.hostname === 'localhost' || location.hostname === '127.0.0.1'
   ? (new URLSearchParams(location.search).get('api') || 'https://hp-finans-api.healthperiaglobal.workers.dev')
@@ -21,12 +21,17 @@ function emit(kind, info) { for (const fn of listeners) fn(kind, info); }
 export class ApiError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
 export async function api(path, { method = 'GET', body, keepalive } = {}) {
   const token = getToken();
+  const headers = { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...(token ? { Authorization: 'Bearer ' + token } : {}) };
+  // a request that hangs must not leave the screen spinning forever
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 15000);
   let res;
   try {
-    res = await fetch(API + path, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
-      body: body === undefined ? undefined : JSON.stringify(body), keepalive: !!keepalive });
-  } catch {
-    throw new ApiError(0, 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.');
+    res = await fetch(API + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), keepalive: !!keepalive, signal: ctl.signal });
+  } catch (e) {
+    throw new ApiError(0, e.name === 'AbortError' ? 'Sunucu yanıt vermedi. Biraz sonra yeniden dene.' : 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.');
+  } finally {
+    clearTimeout(timer);
   }
   let data = {};
   try { data = await res.json(); } catch { /* empty body */ }

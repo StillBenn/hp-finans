@@ -1,13 +1,13 @@
 /* App shell: login, header, navigation, router and live re-rendering. */
-import { h, icon, toast, snapshot, restore } from './ui.js?v=5';
-import * as fmt from './fmt.js?v=5';
-import * as store from './store.js?v=5';
-import { overview } from './views/overview.js?v=5';
-import { members } from './views/members.js?v=5';
-import { expenses } from './views/expenses.js?v=5';
-import { revenue, cashflow, pnl, taxes } from './views/money.js?v=5';
-import { breakeven, capital } from './views/plan.js?v=5';
-import { settings, checks, usersView, history, account, roleLabel, resetUsersCache } from './views/admin.js?v=5';
+import { h, icon, toast, snapshot, restore } from './ui.js?v=6';
+import * as fmt from './fmt.js?v=6';
+import * as store from './store.js?v=6';
+import { overview } from './views/overview.js?v=6';
+import { members } from './views/members.js?v=6';
+import { expenses } from './views/expenses.js?v=6';
+import { revenue, cashflow, pnl, taxes } from './views/money.js?v=6';
+import { breakeven, capital } from './views/plan.js?v=6';
+import { settings, checks, usersView, history, account, roleLabel, resetUsersCache } from './views/admin.js?v=6';
 
 const NAV = [
   { title: 'Özet', items: [{ id: 'genel', label: 'Genel Bakış', icon: 'dashboard', view: overview }] },
@@ -139,6 +139,7 @@ function render(keepFocus = true) {
 /* ---------- start ---------- */
 async function start() {
   app.replaceChildren(h('div.boot', h('img', { src: 'assets/healthperia-logo.svg', alt: 'Healthperia', width: 180, height: 35 }), h('span.spin')));
+  if (!store.state.user && !store.hasToken()) return loginScreen();
   try {
     if (!store.state.user) await store.me();
     // a temporary password only opens the account page

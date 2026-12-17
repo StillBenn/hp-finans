@@ -1,9 +1,9 @@
-import { h, icon, card, kpi, numField, textField, select, toggle, segmented, confirmBox, badge } from '../ui.js?v=5';
-import * as fmt from '../fmt.js?v=5';
-import * as store from '../store.js?v=5';
-import { MONTHS } from '../model.js?v=5';
-import { barChart, donut, legend, PALETTE } from '../charts.js?v=5';
-import { page, monthTable, note, sum, editable, monthOptions } from './common.js?v=5';
+import { h, icon, card, kpi, numField, textField, select, toggle, segmented, confirmBox, badge } from '../ui.js?v=6';
+import * as fmt from '../fmt.js?v=6';
+import * as store from '../store.js?v=6';
+import { MONTHS } from '../model.js?v=6';
+import { barChart, donut, legend, PALETTE } from '../charts.js?v=6';
+import { page, monthTable, note, sum, editable, monthOptions } from './common.js?v=6';
 
 const open = new Set();
 const filter = { est: false };
@@ -32,7 +32,10 @@ function itemCard(g, gi, it, ri) {
           onCommit: (v) => store.set([...base, 'annual'], v, what(`yıllık ${it.currency === 'TRY' ? fmt.tl(v) : fmt.eur(v)}`)) }),
         select({ value: it.currency, key: `ic:${it.id}`, disabled: !can, label: 'Para birimi', cls: 'sel-cur',
           options: [{ value: 'EUR', label: '€ EUR' }, { value: 'TRY', label: '₺ TL' }], onChange: (v) => store.set([...base, 'currency'], v, what(`para birimi ${v === 'TRY' ? 'TL' : 'avro'}`)) })),
-      h('span.sub', it.currency === 'TRY' ? `${fmt.eur(ri.annualEur)} • ayda ${fmt.eur(perMonth)}` : `ayda ${fmt.eur(perMonth)}`)),
+      h('span.sub', it.currency === 'TRY' ? `${fmt.eur(ri.annualEur)} • ` : '',
+        pay.type === 'monthly' ? `Aylık ödeme ${fmt.eur(perMonth)}` : `Aylık ortalama ${fmt.eur(perMonth)} • `,
+        pay.type === 'annual' ? h('span.pay-when', icon('calendar'), `${MONTHS[(pay.month || 1) - 1]} ayında tek ödeme`)
+          : pay.type === 'quarterly' ? h('span.pay-when', icon('calendar'), `3 ayda bir ${fmt.eur(ri.annualEur / 4)}`) : null)),
     h('div.item-pay',
       h('label.lbl', 'Ödeme sıklığı'),
       h('div.amount-row',
@@ -40,7 +43,7 @@ function itemCard(g, gi, it, ri) {
           onChange: (v) => store.set([...base, 'pay'], { type: v, month: pay.month || 1 }, what(`ödeme ${PAY.find((p) => p.value === v).label.toLowerCase()}`)) }),
         pay.type !== 'monthly' ? select({ value: pay.month || 1, key: `im:${it.id}`, disabled: !can, label: pay.type === 'quarterly' ? 'İlk ödeme ayı' : 'Ödeme ayı', options: monthOptions,
           onChange: (v) => store.set([...base, 'pay'], { type: pay.type, month: Number(v) }, what(`ödeme ayı ${MONTHS[v - 1]}`)) }) : null),
-      pay.type === 'quarterly' ? h('span.sub', 'Her seferinde yıllığın dörtte biri') : null),
+      null),
     h('div.item-actions',
       h('button.icon-btn', { type: 'button', 'aria-expanded': isOpen ? 'true' : 'false', title: 'Aylık ayrıntı', 'aria-label': 'Aylık ayrıntı',
         onclick: () => { if (isOpen) open.delete(it.id); else open.add(it.id); rerender(); } }, icon('down', isOpen ? 'flip' : ''))));
@@ -146,7 +149,7 @@ function summaryView() {
         { label: 'Amortisman', values: plan.depreciation.map((v) => v || 0),
           edit: { kind: 'eur', min: 0, path: (m) => ['depreciation', m], what: (m, v) => `${MONTHS[m]} amortisman: ${fmt.eur(v)}` } },
       ])),
-    card('Tüm giderler ay ay', { icon: 'grid' },
+    card('Tüm giderler ay ay', { icon: 'grid', cls: 'quiet' },
       monthTable('exp-all', [
         ...G.map((g) => ({ label: g.short || g.name, values: g.period })),
         { label: 'Rezerv', values: r.pnl.reserveMonthly },
