@@ -83,7 +83,7 @@ export function lineChart({ series, labels, height = 260, format = fmt.compact, 
       g.append(s('text', { x: pl - 8, y: Y(t) + 4, 'text-anchor': 'end' }, format(t)));
     }
     const step = W < 520 ? 2 : 1;
-    lab.forEach((l, i) => { if (i % step === 0 || i === n - 1) g.append(s('text', { x: X(i), y: H - 8, 'text-anchor': 'middle' }, l)); });
+    lab.forEach((l, i) => { if (i % step === 0 || (i === n - 1 && step === 1)) g.append(s('text', { x: X(i), y: H - 8, 'text-anchor': 'middle' }, l)); });
     svg.append(g);
     // series
     series.forEach((se, k) => {

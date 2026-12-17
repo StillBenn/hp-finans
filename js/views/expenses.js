@@ -6,6 +6,7 @@ import { barChart, donut, legend, PALETTE } from '../charts.js';
 import { page, monthTable, note, sum, editable, monthOptions } from './common.js';
 
 const open = new Set();
+const filter = { est: false };
 const PAY = [{ value: 'monthly', label: 'Her ay' }, { value: 'quarterly', label: '3 ayda bir' }, { value: 'annual', label: 'Yılda bir' }];
 const VAT = [{ value: '', label: 'KDV yok' }, { value: 'de', label: 'Almanya KDV' }, { value: 'tr', label: 'Türkiye KDV' }];
 
@@ -39,15 +40,10 @@ function itemCard(g, gi, it, ri) {
           onChange: (v) => store.set([...base, 'pay'], { type: v, month: pay.month || 1 }, what(`ödeme ${PAY.find((p) => p.value === v).label.toLowerCase()}`)) }),
         pay.type !== 'monthly' ? select({ value: pay.month || 1, key: `im:${it.id}`, disabled: !can, label: pay.type === 'quarterly' ? 'İlk ödeme ayı' : 'Ödeme ayı', options: monthOptions,
           onChange: (v) => store.set([...base, 'pay'], { type: pay.type, month: Number(v) }, what(`ödeme ayı ${MONTHS[v - 1]}`)) }) : null),
-      h('span.sub', pay.type === 'quarterly' ? 'Üç ayda bir, yıllığın dörtte biri' : pay.type === 'annual' ? 'Tek seferde' : 'Her ay eşit')),
+      pay.type !== 'monthly' ? h('span.sub', pay.type === 'quarterly' ? 'Üç ayda bir, yıllığın dörtte biri' : 'Tek seferde') : null),
     h('div.item-actions',
       h('button.icon-btn', { type: 'button', 'aria-expanded': isOpen ? 'true' : 'false', title: 'Aylık ayrıntı', 'aria-label': 'Aylık ayrıntı',
-        onclick: () => { if (isOpen) open.delete(it.id); else open.add(it.id); rerender(); } }, icon('down', isOpen ? 'flip' : '')),
-      can ? h('button.icon-btn.danger', { type: 'button', title: 'Kalemi sil', 'aria-label': 'Kalemi sil', onclick: async () => {
-        if (await confirmBox('Kalem silinsin mi?', `“${it.name}” (${fmt.eur(ri.annualEur)} / yıl) plandan çıkarılacak. Değişiklik geçmişinde kaydı kalır.`)) {
-          store.change({ op: 'remove', path: ['groups', '#' + g.id, 'items'], id: it.id }, `${g.short || g.name}: “${it.name}” silindi`);
-        }
-      } }, icon('delete')) : null));
+        onclick: () => { if (isOpen) open.delete(it.id); else open.add(it.id); rerender(); } }, icon('down', isOpen ? 'flip' : ''))));
 
   let detail = null;
   if (isOpen) {
@@ -61,7 +57,13 @@ function itemCard(g, gi, it, ri) {
         h('div.tog', h('label.lbl', 'Saha gideri', h('em', 'başabaş hesabına girer')), toggle({ value: !!it.field, key: `if:${it.id}`, disabled: !can, label: 'Saha gideri',
           onChange: (v) => store.set([...base, 'field'], v, what(v ? 'saha gideri' : 'saha gideri değil')) })),
         h('div.grow', h('label.lbl', 'Not'), textField({ value: it.note, key: `inote:${it.id}`, disabled: !can, placeholder: 'Kısa not', label: 'Not',
-          onCommit: (v) => store.set([...base, 'note'], v, what('not güncellendi')) }))),
+          onCommit: (v) => store.set([...base, 'note'], v, what('not güncellendi')) })),
+        can ? h('div.del', h('label.lbl', 'Kalem'), h('button.btn.btn-sm.btn-danger', { type: 'button', onclick: async () => {
+          if (await confirmBox('Kalem silinsin mi?', `“${it.name}” (${fmt.eur(ri.annualEur)} / yıl) plandan çıkarılacak. Değişiklik geçmişinde kaydı kalır.`)) {
+            open.delete(it.id);
+            store.change({ op: 'remove', path: ['groups', '#' + g.id, 'items'], id: it.id }, `${g.short || g.name}: “${it.name}” silindi`);
+          }
+        } }, icon('delete'), 'Sil')) : null),
       dynamic ? note('Dinamik transfer açık: bu kalem her ay Türkiye ödemeleri ve prim üzerinden hesaplanır. Ayarlar › Banka bölümünden kapatılabilir.') : null,
       monthTable('it:' + it.id, [
         { label: 'Aylık gider', hint: 'boş = eşit dağılım', values: ri.period,
@@ -85,6 +87,7 @@ function groupView(gi) {
   const can = editable();
   const ests = g.items.filter((i) => i.estimate).length;
   const flat = Math.max(...rg.cash) - Math.min(...rg.cash) < 1;
+  const onlyEst = filter.est && ests > 0;
   return h('div.stack',
     h('div.kpis.kpis-sm',
       kpi({ label: 'Yıllık gider', value: fmt.eur(sum(rg.period)), sub: `Ayda ortalama ${fmt.eur(sum(rg.period) / 12)}` }),
@@ -93,14 +96,21 @@ function groupView(gi) {
       kpi({ label: 'En yüksek ödeme ayı', value: flat ? 'Her ay eşit' : MONTHS[rg.cash.indexOf(Math.max(...rg.cash))], sub: `${fmt.eur(Math.max(...rg.cash))}${flat ? ' / ay' : ''}` })),
     card(`${g.name} • aylık ödeme`, { icon: 'calendar', sub: 'Bankadan çıkan nakit, KDV dahil' },
       barChart({ series: [{ name: g.short || g.name, color: PALETTE[gi % PALETTE.length], values: rg.cash }], height: 200 })),
-    h('div.items', h('div.items-head', { 'aria-hidden': 'true' }, h('span', 'Kalem'), h('span', 'Yıllık tutar'), h('span', 'Ödeme'), h('span')), g.items.map((it, k) => itemCard(g, gi, it, rg.items[k]))),
-    can ? h('button.btn.btn-ghost.add-row', { type: 'button', onclick: () => {
-      const id = store.uid(g.id);
-      open.add(id);
-      store.change({ op: 'insert', path: ['groups', '#' + g.id, 'items'], value: { id, name: 'Yeni kalem', annual: 0, currency: 'EUR', pay: { type: 'monthly', month: 1 }, vat: null, estimate: false, note: '' } },
-        `${g.short || g.name}: yeni kalem eklendi`);
-      setTimeout(() => { const el = document.querySelector(`[data-k="in:${id}"]`); if (el) { el.focus(); el.select(); } }, 60);
-    } }, icon('add'), 'Kalem ekle') : null);
+    h('section.items',
+      h('header.items-bar',
+        h('div.items-title', h('h2', 'Kalemler'), h('span', `${fmt.count(g.items.length)} kalem`)),
+        ests ? segmented([{ value: 'all', label: 'Tümü' }, { value: 'est', label: `Teyit bekleyen (${ests})` }], onlyEst ? 'est' : 'all',
+          (v) => { filter.est = v === 'est'; rerender(); }, { key: 'expfilter', small: true }) : null,
+        can ? h('button.btn.btn-primary.btn-sm', { type: 'button', onclick: () => {
+          const id = store.uid(g.id);
+          open.add(id);
+          filter.est = false;
+          store.change({ op: 'insert', path: ['groups', '#' + g.id, 'items'], value: { id, name: 'Yeni kalem', annual: 0, currency: 'EUR', pay: { type: 'monthly', month: 1 }, vat: null, estimate: false, note: '' } },
+            `${g.short || g.name}: yeni kalem eklendi`);
+          setTimeout(() => { const el = document.querySelector(`[data-k="in:${id}"]`); if (el) { el.focus(); el.select(); } }, 60);
+        } }, icon('add'), 'Kalem ekle') : null),
+      h('div.items-head', { 'aria-hidden': 'true' }, h('span', 'Kalem'), h('span', 'Yıllık tutar'), h('span', 'Ödeme'), h('span')),
+      g.items.map((it, k) => (!onlyEst || it.estimate ? itemCard(g, gi, it, rg.items[k]) : null))));
 }
 
 function summaryView() {

@@ -52,6 +52,7 @@ export function cashflow() {
   const { plan, result: r } = store.state;
   const c = r.cash;
   const neg = firstNegative(c.closing);
+  const hasFin = c.financing.some((v) => v !== 0);
   return page('Nakit Akışı', 'Kasaya ne giriyor, ne çıkıyor, ay sonunda ne kalıyor. Ek finansmanı aşağıdaki tabloya yazabilirsin.', null,
     neg != null ? note(h('span', h('b', `Kasa ${MONTHS[neg]} ayında eksiye düşüyor.`), ` Ek finansman olmadan en derin açık ${fmt.eur(c.peakNeed)}. Açığı kapatmak için “Ek finansman” satırına tutar yazabilirsin.`), 'warn')
       : note(`Kasa yıl boyunca artıda kalıyor. En düşük ay sonu bakiyesi ${fmt.eur(Math.min(...c.closing))}.`, 'ok'),
@@ -60,8 +61,10 @@ export function cashflow() {
       kpi({ label: 'Yıl sonunda kasa', value: fmt.eur(c.closing[11]), tone: c.closing[11] < 0 ? 'bad' : 'good', icon: 'bank' }),
       kpi({ label: 'Gereken finansman', value: fmt.eur(c.peakNeed), sub: 'Ek finansmansız en derin açık', tone: c.peakNeed > 0 ? 'warn' : 'good', icon: 'flag' }),
       kpi({ label: 'Serbest nakit (Aralık)', value: fmt.eur(c.freeCash[11]), sub: `Rezerv sonrası • ${fmt.eur(c.reserveLeft[11])} rezerv`, icon: 'shield' })),
-    card('Ay sonu kasa', { icon: 'bank', sub: 'Eksi bölge kırmızı', actions: legend([{ name: 'Kasa', color: C.line }, { name: 'Ek finansmansız', color: C.cost, dash: true }]) },
-      lineChart({ series: [{ name: 'Kasa', color: C.line, values: c.closing, area: true }, { name: 'Ek finansmansız', color: C.cost, values: c.beforeFinancing, dash: true }],
+    card('Ay sonu kasa', { icon: 'bank', sub: hasFin ? 'Eksi bölge kırmızı' : 'Eksi bölge kırmızı • Henüz ek finansman girilmedi',
+      actions: hasFin ? legend([{ name: 'Kasa', color: C.line }, { name: 'Ek finansmansız', color: C.cost, dash: true }]) : null },
+      lineChart({ series: [{ name: 'Kasa', color: C.line, values: c.closing, area: true },
+        ...(hasFin ? [{ name: 'Ek finansmansız', color: C.cost, values: c.beforeFinancing, dash: true }] : [])],
         negative: true, height: 300, markers: neg != null ? [{ index: neg, label: `${MONTHS[neg]}: eksi` }] : [] })),
     card('Giren ve çıkan', { icon: 'scale', sub: 'Aylık nakit', actions: legend([{ name: 'Giren', color: C.revenue }, { name: 'Çıkan', color: C.cost }, { name: 'Net', color: C.net }]) },
       barChart({ series: [{ name: 'Giren', color: C.revenue, values: c.collections.map((v, m) => v + c.vatRefund[m]) },

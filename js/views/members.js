@@ -50,26 +50,60 @@ function sourceCard(si) {
     h('div.mrows', rows));
 }
 
-function impact() {
+/* desktop: one matrix for the month. Rows are member types, columns are sources and the total */
+function matrix() {
+  const { plan, result: r } = store.state;
+  const m = ui.month, M = r.members;
+  const can = editable();
+  const bad = plan.sources.filter((_, si) => r.members.sources[si].invalid[m]).map((s) => s.name);
+  const head = h('tr', h('th.mx-type', ui.mode === 'new' ? `${MONTHS[m]} ayında katılan` : `${MONTHS[m]} sonunda toplam`),
+    plan.sources.map((s, si) => h('th.mx-src', { style: { '--src': PALETTE[si % PALETTE.length] } },
+      h('div', h('span.src-dot'), h('b', s.name)), h('em', s.commission ? `${fmt.pct(plan.params.commission, 2)} prim` : 'Primsiz'))),
+    h('th.mx-tot', 'Toplam'));
+  const body = MEMBER_TYPES.map((t) => {
+    const nwAll = plan.sources.reduce((a, s) => a + (Number(s.new[t.key][m]) || 0), 0);
+    const actAll = r.members.sources.reduce((a, rs) => a + rs.active[t.key][m], 0);
+    return h('tr', { class: t.key.startsWith('package') ? 'pkg' : '' },
+      h('th.mx-type', h('b', typeLabel[t.key]), h('span', typeHint[t.key](plan.prices))),
+      plan.sources.map((s, si) => {
+        const val = ui.mode === 'new' ? s.new[t.key][m] : r.members.sources[si].active[t.key][m];
+        return h('td', stepper({ value: val, key: `m:${s.id}:${t.key}:${m}:${ui.mode}`, label: `${s.name} ${typeLabel[t.key]}`, disabled: !can,
+          onCommit: ((mode) => (v) => setCount(si, t.key, m, v, mode))(ui.mode) }));
+      }),
+      h('td.mx-tot', h('b', fmt.count(ui.mode === 'new' ? nwAll : actAll)), h('span', ui.mode === 'new' ? `toplam ${fmt.count(actAll)}` : `bu ay +${fmt.count(nwAll)}`)));
+  });
+  const foot = h('tr.mx-foot', h('th.mx-type', h('b', 'Tahsilat'), h('span', 'Bu ay bankaya giren')),
+    plan.sources.map((_, si) => h('td', fmt.eur(r.members.sources[si].revenue[m]))), h('td.mx-tot', h('b', fmt.eur(M.revenue[m]))));
+  return h('section.card.mx-card',
+    bad.length ? note(`${bad.join(', ')}: bu ayın paket kaydı geçersiz. Paket doktoru, kurum sayısının en az 10 katı olmalı (kurum yoksa paket doktoru da 0). Geçersiz paket hesaba katılmaz.`, 'warn') : null,
+    h('div.mx-wrap', h('table.mx', h('thead', head), h('tbody', body), h('tfoot', foot))));
+}
+
+function impact(wide) {
   const { plan, result: r } = store.state;
   const m = ui.month, M = r.members, cost = totalCost(r);
   const activeAll = M.activeSubs[m] + M.activePkgDoctors[m];
   const paying = M.paidSubs[m] + M.paidPkgDoctors[m];
   const collection = plan.collection[m];
-  return card(`${MONTHS[m]} ayının sonucu`, { icon: 'bolt', cls: 'impact', sub: 'Sayıları değiştirdikçe anında güncellenir' },
-    h('div.imp-grid',
-      h('div.imp', h('span', 'Ay sonu aktif üye'), h('b', fmt.count(activeAll))),
-      h('div.imp', h('span', 'Bu ay ödeme yapan'), h('b', fmt.count(paying))),
-      h('div.imp', h('span', 'Tahsilat'), h('b', fmt.eur(M.revenue[m]))),
-      h('div.imp', h('span', 'Gider'), h('b', fmt.eur(-cost[m]))),
-      h('div.imp', { class: r.pnl.pretax[m] < 0 ? 'bad' : 'good' }, h('span', 'Kâr / zarar'), h('b', fmt.eur(r.pnl.pretax[m]))),
-      h('div.imp', { class: r.cash.closing[m] < 0 ? 'bad' : 'good' }, h('span', 'Ay sonu kasa'), h('b', fmt.eur(r.cash.closing[m])))),
-    h('div.imp-foot',
-      h('div.coll', h('span', 'Tahsilat oranı', h('em', collection == null ? `Varsayılan %${fmt.n0(plan.params.collectionRate * 100)}` : 'Bu aya özel')),
-        numField({ value: collection, kind: 'pct', key: 'coll:' + m, compact: true, min: 0, max: 1, disabled: !editable(), label: `${MONTHS[m]} tahsilat oranı`,
-          placeholder: fmt.field(plan.params.collectionRate * 100, 2),
-          onCommit: (v) => store.set(['collection', m], v, `${MONTHS[m]} tahsilat oranı: ${v == null ? 'varsayılan' : fmt.pct(v)}`) })),
-      h('p.hint', icon('info'), m < 11 ? `Bu ay katılanlar ${MONTHS[m + 1]} ayından itibaren ödeme yapar.` : 'Aralıkta katılanların ödemesi 2028 Ocak ayında başlar, bu plana girmez.')));
+  const big = (label, v, tone) => h('div.imp-big', { class: tone || '' }, h('span', label), h('b', v));
+  const row = (label, v, tone) => h('div.imp-row', { class: tone || '' }, h('span', label), h('b', v));
+  return h('section.card.impact', { class: wide ? 'wide' : '' },
+    h('header.imp-head', h('span.card-ic', icon('bolt')), h('div', h('h2', `${MONTHS[m]} ayının sonucu`), h('p', 'Sayıları değiştirdikçe anında güncellenir'))),
+    h('div.imp-bigs', big('Tahsilat', fmt.eur(M.revenue[m])), big('Ay sonu kasa', fmt.eur(r.cash.closing[m]), r.cash.closing[m] < 0 ? 'bad' : 'good')),
+    h('div.imp-rows',
+      row('Ay sonu aktif üye', fmt.count(activeAll)), row('Bu ay ödeme yapan', fmt.count(paying)),
+      row('Gider', fmt.eur(-cost[m])), row('Kâr / zarar', fmt.eur(r.pnl.pretax[m]), r.pnl.pretax[m] < 0 ? 'bad' : 'good')),
+    h('div.coll', h('span', 'Tahsilat oranı', h('em', collection == null ? `Varsayılan %${fmt.n0(plan.params.collectionRate * 100)}` : 'Bu aya özel')),
+      numField({ value: collection, kind: 'pct', key: 'coll:' + m, compact: true, min: 0, max: 1, disabled: !editable(), label: `${MONTHS[m]} tahsilat oranı`,
+        placeholder: fmt.field(plan.params.collectionRate * 100, 2),
+        onCommit: (v) => store.set(['collection', m], v, `${MONTHS[m]} tahsilat oranı: ${v == null ? 'varsayılan' : fmt.pct(v)}`) })));
+}
+
+function payStart() {
+  const m = ui.month;
+  return h('p.pay-start', icon('info'), m < 11
+    ? h('span', h('b', `${MONTHS[m]} ayında katılanlar ${MONTHS[m + 1]} ayından itibaren ödeme yapar.`), ' Tahsilat bir ay sonra başlar.')
+    : h('span', h('b', 'Aralıkta katılanların ödemesi 2028 Ocak ayında başlar,'), ' bu plana girmez.'));
 }
 
 function rail() {
@@ -103,7 +137,11 @@ function table() {
     monthTable('mt-members', rows, { highlight: ui.month }));
 }
 
+/* the matrix needs room: wide screens get it, narrower ones the per-source cards */
+const WIDE = matchMedia('(min-width: 1320px)');
+const wide = () => WIDE.matches;
 let rerender = () => {};
+WIDE.addEventListener('change', () => { if (location.hash.startsWith('#/uyeler')) rerender(); });
 export function members(ctx) {
   rerender = ctx.rerender;
   const { plan, result: r } = store.state;
@@ -116,10 +154,10 @@ export function members(ctx) {
       segmented([{ value: 'cards', label: 'Kartlar', icon: 'cards' }, { value: 'table', label: 'Tablo', icon: 'grid' }], ui.view, (v) => { ui.view = v; rerender(); }, { key: 'view' })),
     !can ? note('İzleyici yetkisiyle girdin. Rakamları görebilirsin, değiştiremezsin.') : null,
     ui.mode === 'active' && ui.view === 'cards' ? note('Toplam aktif modunda ay sonundaki toplam sayıyı yazarsın. Bir ayı değiştirmek, sonraki ayları da aynı farkla kaydırır.') : null,
-    rail(),
-    ui.view === 'cards'
-      ? h('div.members-grid', h('div.src-cards', plan.sources.map((_, i) => sourceCard(i))), impact())
-      : table(),
+    h('div.rail-block', rail(), payStart()),
+    ui.view === 'table' ? table()
+      : wide() ? [impact(true), matrix()]
+        : h('div.members-grid', h('div.src-cards', plan.sources.map((_, i) => sourceCard(i))), impact(false)),
     card('Kaynağa göre tahsilat', { icon: 'trend', sub: 'Ödeme, katılımdan sonraki ay başlar', actions: legend(series) },
       barChart({ series, stacked: true, height: 250, totalLabel: 'Toplam tahsilat' })),
     card('Fiyatlar', { icon: 'cash', sub: 'Aylık abonelik ücretleri. Değiştirmek için Ayarlar sayfası.', actions: h('a.link', { href: '#/ayarlar' }, 'Ayarlar', icon('chevron')) },

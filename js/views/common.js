@@ -46,7 +46,17 @@ export function monthTable(key, rows, { yearLabel = 'Yıl', highlight } = {}) {
       h('th.mt-label', { scope: 'row', title: r.hint || null }, h('span', r.label), r.hint ? h('em.mt-hint', r.hint) : null, r.badge || null),
       cells, h('td.mt-year', { class: totNeg }, tot == null ? '' : f(tot)));
   });
-  return h('div.mt-wrap', { 'data-scroll': key }, h('table.mt', h('thead', head), h('tbody', body)));
+  const wrap = h('div.mt-wrap', { 'data-scroll': key }, h('table.mt', h('thead', head), h('tbody', body)));
+  return scrollHint(wrap);
+}
+
+/* a soft shadow on the right edge while a wide table still has columns hidden to the right */
+export function scrollHint(wrap) {
+  const box = h('div.mt-box', wrap);
+  const update = () => box.classList.toggle('more', wrap.scrollLeft + wrap.clientWidth < wrap.scrollWidth - 2);
+  wrap.addEventListener('scroll', update, { passive: true });
+  new ResizeObserver(update).observe(wrap);
+  return box;
 }
 
 /* a small "label: value" list */
