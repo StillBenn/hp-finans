@@ -1,8 +1,9 @@
 /* Pieces every page uses: page header, the 12-month table and small edit helpers. */
-import { h, icon, numField, badge } from '../ui.js?v=18';
-import * as fmt from '../fmt.js?v=18';
-import * as store from '../store.js?v=18';
-import { MONTHS, MONTHS_SHORT } from '../model.js?v=18';
+import { h, icon, numField, badge } from '../ui.js?v=28';
+import * as fmt from '../fmt.js?v=28';
+import * as store from '../store.js?v=28';
+import { MONTHS, MONTHS_SHORT } from '../model.js?v=28';
+import { sparkline, C } from '../charts.js?v=28';
 
 export const sum = (a) => a.reduce((s, v) => s + (v || 0), 0);
 export const editable = () => store.canEdit();
@@ -25,7 +26,7 @@ export function estimateBadge(on) { return on ? badge('Teyit bekliyor', 'warn') 
 export function signClass(r, v, text) {
   if (r.negRed === false || typeof v !== 'number' || !isFinite(v)) return '';
   if (text.startsWith('−')) return 'neg';
-  if (/^0([.,]0+)?( ?[€%])?$/.test(text.replace('%', '').trim()) || text === '0') return 'zero';
+  if (/^0([.,]0+)?(\s?[€%])?$/.test(text.replace('%', '').trim()) || text === '0') return 'zero';
   return v > 0 && r.posGreen !== false ? 'pos' : '';
 }
 
@@ -40,6 +41,11 @@ export function monthTable(key, rows, { yearLabel = 'Yıl', highlight, neutral }
     const f = r.format || fmt.n0;
     const tot = r.total === 'none' ? null : typeof r.total === 'number' ? r.total
       : r.total === 'last' ? r.values[11] : r.total === 'max' ? Math.max(...r.values) : r.total === 'first' ? r.values[0] : sum(r.values);
+    const totTone = typeof tot === 'number' ? signClass(r, tot, f(tot)) : '';
+    // a small trend line beside the label when the row actually moves through the year
+    const nums = r.values.map((v) => (typeof v === 'number' && isFinite(v) ? v : 0));
+    const moves = !r.edit && r.spark !== false && Math.max(...nums) - Math.min(...nums) > 0.5 && nums.filter((v) => Math.abs(v) > 0.5).length >= 3;
+    const spark = moves ? sparkline(nums, r.color || (totTone === 'neg' ? C.neg : totTone === 'pos' ? C.pos : '#7fb6ff'), { w: 44, hgt: 20 }) : null;
     const cells = r.values.map((v, m) => {
       if (r.edit && can) {
         const e = r.edit;
@@ -49,12 +55,14 @@ export function monthTable(key, rows, { yearLabel = 'Yıl', highlight, neutral }
       }
       const text = f(v);
       const tone = (r.tone ? r.tone(v) : null) || signClass(r, v, text);
-      return h('td', { class: [tone, m === highlight ? 'hl' : ''].filter(Boolean).join(' ') }, text);
+      const zero = tone === 'zero' || (typeof v === 'number' && Math.abs(v) < 0.005);
+      return h('td', { class: [zero ? 'zero' : tone, m === highlight ? 'hl' : ''].filter(Boolean).join(' ') }, zero ? '–' : text);
     });
-    const totNeg = typeof tot === 'number' ? signClass(r, tot, f(tot)) : '';
-    return h('tr', { class: r.cls || '' },
-      h('th.mt-label', { scope: 'row', title: r.hint || null }, h('span', r.label), r.hint ? h('em.mt-hint', r.hint) : null, r.badge || null),
-      cells, h('td.mt-year', { class: totNeg }, tot == null ? '' : f(tot)));
+    return h('tr', { class: [r.cls, r.edit && can ? 'mt-editrow' : ''].filter(Boolean).join(' ') },
+      h('th.mt-label', { scope: 'row', title: r.hint || null },
+        h('div.mt-lab', r.color ? h('i.mt-dot', { style: { background: r.color } }) : null,
+          h('div.mt-txt', h('span', r.label), r.hint ? h('em.mt-hint', r.hint) : null, r.badge || null), spark)),
+      cells, h('td.mt-year', { class: totTone }, tot == null ? '' : typeof tot === 'number' && Math.abs(tot) < 0.005 ? h('span.zero', '–') : f(tot)));
   });
   const wrap = h('div.mt-wrap', { 'data-scroll': key }, h('table.mt', h('thead', head), h('tbody', body)));
   return scrollHint(wrap);

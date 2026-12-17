@@ -1,10 +1,10 @@
-import { h, icon, card, kpi, modal, segmented, toast } from '../ui.js?v=18';
-import * as fmt from '../fmt.js?v=18';
-import * as store from '../store.js?v=18';
-import { MONTHS, firstNegative, compute } from '../model.js?v=18';
-import { lineChart, barChart, legend, PALETTE, C } from '../charts.js?v=18';
-import { page, monthTable, note, sum, facts, editable } from './common.js?v=18';
-import { totalCost } from './overview.js?v=18';
+import { h, icon, card, kpi, modal, segmented, toast } from '../ui.js?v=28';
+import * as fmt from '../fmt.js?v=28';
+import * as store from '../store.js?v=28';
+import { MONTHS, firstNegative, compute } from '../model.js?v=28';
+import { lineChart, barChart, legend, PALETTE, C } from '../charts.js?v=28';
+import { page, monthTable, note, sum, facts, editable } from './common.js?v=28';
+import { totalCost } from './overview.js?v=28';
 
 /* ---------- Gelirler ---------- */
 export function revenue() {
@@ -31,7 +31,7 @@ export function revenue() {
         { label: 'MRR', values: M.mrr, total: 'last' },
         { label: 'Gelecek ay eklenecek', values: M.newNextMonth, total: 'last' },
         { label: 'Tahsil edilemeyen', values: M.failed.map((v) => -v) },
-        ...plan.sources.map((s, i) => ({ label: s.name, values: M.sources[i].revenue })),
+        ...plan.sources.map((s, i) => ({ label: s.name, values: M.sources[i].revenue, color: PALETTE[i % PALETTE.length] })),
         { label: 'Toplam tahsilat', values: M.revenue, cls: 'strong' },
         { section: 'Stripe' },
         ...F.perSource.map((s) => ({ label: `Kart ücreti • ${s.name}`, values: s.cardPct.map((v) => -v) })),
@@ -220,8 +220,8 @@ export function taxes() {
       ])),
     card('KDV', { icon: 'grid', cls: 'quiet', fold: 'vat', sub: 'İade tutarları nakit akışına girer' },
       monthTable('vat', [
-        { label: 'Ödenen KDV', values: t.vatPaid },
-        { label: 'İndirilebilir KDV', values: t.vatDeductible },
+        { label: 'Ödenen KDV', values: t.vatPaid.map((v) => -v) },
+        { label: 'İndirilebilir KDV', values: t.vatDeductible, posGreen: false },
         { label: 'Almanya KDV iadesi', values: t.deVatRefund, edit: { kind: 'eur', min: 0, path: (m) => ['taxes', 'deVatRefund', m], what: (m, v) => `${MONTHS[m]} Almanya KDV iadesi: ${fmt.eur(v)}` } },
         { label: 'Türkiye KDV iadesi', values: t.trVatRefund, edit: { kind: 'eur', min: 0, path: (m) => ['taxes', 'trVatRefund', m], what: (m, v) => `${MONTHS[m]} Türkiye KDV iadesi: ${fmt.eur(v)}` } },
         { label: 'Alınacak KDV', values: t.vatRemaining, total: 'last', cls: 'strong total' },

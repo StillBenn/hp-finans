@@ -1,9 +1,9 @@
-import { h, icon, card, kpi, numField, textField, select, toggle, segmented, confirmBox, badge } from '../ui.js?v=18';
-import * as fmt from '../fmt.js?v=18';
-import * as store from '../store.js?v=18';
-import { MONTHS } from '../model.js?v=18';
-import { barChart, donut, legend, PALETTE } from '../charts.js?v=18';
-import { page, monthTable, note, sum, editable, monthOptions } from './common.js?v=18';
+import { h, icon, card, kpi, numField, textField, select, toggle, segmented, confirmBox, badge } from '../ui.js?v=28';
+import * as fmt from '../fmt.js?v=28';
+import * as store from '../store.js?v=28';
+import { MONTHS } from '../model.js?v=28';
+import { barChart, donut, legend, PALETTE } from '../charts.js?v=28';
+import { page, monthTable, note, sum, editable, monthOptions } from './common.js?v=28';
 
 const open = new Set();
 const filter = { est: false };
@@ -93,10 +93,10 @@ function groupView(gi) {
   const onlyEst = filter.est && ests > 0;
   return h('div.stack',
     h('div.kpis.kpis-sm',
-      kpi({ label: 'Yıllık gider', value: fmt.eur(sum(rg.period)), sub: `Ayda ortalama ${fmt.eur(sum(rg.period) / 12)}`, tone: 'none' }),
-      kpi({ label: 'Ödenen KDV', value: fmt.eur(sum(rg.vatCash)), sub: 'Nakitten çıkan', tone: 'none' }),
-      kpi({ label: 'Kalem', value: fmt.count(g.items.length), sub: ests ? `${ests} tanesi teyit bekliyor` : 'Hepsi teyitli' }),
-      kpi({ label: 'En yüksek ödeme ayı', value: flat ? 'Her ay eşit' : MONTHS[rg.cash.indexOf(Math.max(...rg.cash))], sub: `${fmt.eur(Math.max(...rg.cash))}${flat ? ' / ay' : ''}` })),
+      kpi({ label: 'Yıllık gider', value: fmt.eur(sum(rg.period)), sub: `Ayda ortalama ${fmt.eur(sum(rg.period) / 12)}`, tone: 'none', icon: 'receipt' }),
+      kpi({ label: 'Ödenen KDV', value: fmt.eur(sum(rg.vatCash)), sub: 'Nakitten çıkan', tone: 'none', icon: 'percent' }),
+      kpi({ label: 'Kalem', value: fmt.count(g.items.length), sub: ests ? `${ests} tanesi teyit bekliyor` : 'Hepsi teyitli', icon: 'cards' }),
+      kpi({ label: 'En yüksek ödeme ayı', value: flat ? 'Her ay eşit' : MONTHS[rg.cash.indexOf(Math.max(...rg.cash))], sub: `${fmt.eur(Math.max(...rg.cash))}${flat ? ' / ay' : ''}`, icon: 'calendar' })),
     card(`${g.name} • aylık ödeme`, { icon: 'calendar', sub: 'Bankadan çıkan nakit, KDV dahil' },
       barChart({ series: [{ name: g.short || g.name, color: PALETTE[gi % PALETTE.length], values: rg.cash }], height: 200 })),
     h('section.items',
@@ -121,15 +121,15 @@ function summaryView() {
   const G = r.expenses.groups;
   const series = G.map((g, i) => ({ name: g.short || g.name, color: PALETTE[i % PALETTE.length], values: g.period }));
   const items = G.map((g, i) => ({ name: g.short || g.name, value: sum(g.period), color: PALETTE[i % PALETTE.length] }));
-  const top = G.flatMap((g, gi) => g.items.map((it) => ({ ...it, group: g.short || g.name, gid: plan.groups[gi].id, total: sum(it.period) })))
+  const top = G.flatMap((g, gi) => g.items.map((it) => ({ ...it, group: g.short || g.name, gid: plan.groups[gi].id, total: sum(it.period), color: PALETTE[gi % PALETTE.length] })))
     .sort((a, b) => b.total - a.total).slice(0, 6);
   const can = editable();
   return h('div.stack',
     h('div.kpis.kpis-sm',
-      kpi({ label: 'Net bütçe', value: fmt.eur(r.year.netBudget), sub: `Rezerv ${fmt.eur(plan.reserve.annual)} dahil, KDV hariç`, tone: 'none' }),
-      kpi({ label: 'Bilinen KDV', value: fmt.eur(r.year.knownVat), tone: 'none' }),
-      kpi({ label: 'Brüt bütçe', value: fmt.eur(r.year.grossBudget), sub: `Ayda ${fmt.eur(r.year.grossBudget / 12)}`, tone: 'none' }),
-      kpi({ label: 'Teyit bekleyen', value: fmt.count(plan.groups.flatMap((g) => g.items).filter((i) => i.estimate).length) + ' kalem', tone: 'warn' })),
+      kpi({ label: 'Net bütçe', value: fmt.eur(r.year.netBudget), sub: `Rezerv ${fmt.eur(plan.reserve.annual)} dahil, KDV hariç`, tone: 'none', icon: 'receipt' }),
+      kpi({ label: 'Bilinen KDV', value: fmt.eur(r.year.knownVat), sub: 'Faturalarda görünen', tone: 'none', icon: 'percent' }),
+      kpi({ label: 'Brüt bütçe', value: fmt.eur(r.year.grossBudget), sub: `Ayda ${fmt.eur(r.year.grossBudget / 12)}`, tone: 'none', icon: 'wallet' }),
+      kpi({ label: 'Teyit bekleyen', value: fmt.count(plan.groups.flatMap((g) => g.items).filter((i) => i.estimate).length) + ' kalem', sub: 'Tutarı tahmini olanlar', tone: 'warn', icon: 'warning' })),
     h('div.grid-2',
       card('Aylık gider', { icon: 'receipt', sub: 'Gruplara göre, KDV hariç', cls: 'span-2', actions: legend(series) },
         barChart({ series, stacked: true, height: 270, totalLabel: 'Toplam gider' })),
@@ -137,7 +137,8 @@ function summaryView() {
         h('div.donut-row', donut({ items, size: 184, sub: 'Yıllık gider' }),
           h('ul.donut-legend', items.map((g, i) => h('li', h('a', { href: '#/giderler/' + plan.groups[i].id }, h('i', { style: { background: g.color } }), h('span', g.name), h('b', fmt.eur(g.value)))))))),
       card('En büyük kalemler', { icon: 'trend', sub: 'Yıllık' },
-        h('ol.top-list', top.map((t) => h('li', h('a', { href: '#/giderler/' + t.gid }, h('span', t.name, h('em', t.group)), h('b', fmt.eur(t.total)))))))),
+        h('ol.top-list', top.map((t) => h('li', h('a', { href: '#/giderler/' + t.gid, style: { '--c': t.color, '--w': (top[0].total ? (t.total / top[0].total) * 100 : 0) + '%' } },
+          h('span', t.name, h('em', t.group)), h('b', fmt.eur(t.total)), h('i.top-bar'))))))),
     card('Rezerv, gerçekleşen ek gider ve amortisman', { icon: 'shield', sub: 'Rezerv bütçeye girer; gerçekleşen ek gider rezervden düşer' },
       h('div.inline-field', h('span', 'Yıllık beklenmeyen gider rezervi'),
         numField({ value: plan.reserve.annual, kind: 'eur', key: 'reserve', disabled: !can, min: 0, label: 'Rezerv',
@@ -151,7 +152,7 @@ function summaryView() {
       ], { neutral: true })),
     card('Tüm giderler ay ay', { icon: 'grid', cls: 'quiet', fold: 'exp-all', sub: 'Gruplar, rezerv ve KDV; 12 ay tek tabloda' },
       monthTable('exp-all', [
-        ...G.map((g) => ({ label: g.short || g.name, values: g.period })),
+        ...G.map((g, i) => ({ label: g.short || g.name, values: g.period, color: PALETTE[i % PALETTE.length] })),
         { label: 'Rezerv', values: r.pnl.reserveMonthly },
         { label: 'Net bütçe', values: r.pnl.netBudget, cls: 'strong' },
         { label: 'Bilinen KDV', values: r.pnl.knownVat },

@@ -1,9 +1,9 @@
-import { h, icon, card, kpi, numField, textField, select, toggle, confirmBox } from '../ui.js?v=18';
-import * as fmt from '../fmt.js?v=18';
-import * as store from '../store.js?v=18';
-import { MONTHS } from '../model.js?v=18';
-import { lineChart, legend, C } from '../charts.js?v=18';
-import { page, note, sum, editable, facts, monthOptions } from './common.js?v=18';
+import { h, icon, card, kpi, numField, textField, select, toggle, confirmBox } from '../ui.js?v=28';
+import * as fmt from '../fmt.js?v=28';
+import * as store from '../store.js?v=28';
+import { MONTHS } from '../model.js?v=28';
+import { lineChart, legend, C } from '../charts.js?v=28';
+import { page, note, sum, editable, facts, monthOptions } from './common.js?v=28';
 
 /* ---------- a small editable list (ledger, bank costs …) ---------- */
 export function listEditor({ key, path, rows, columns, newRow, title, total = 'eur' }) {
@@ -80,15 +80,15 @@ function scenarioTable(plan, r) {
       h('td', can ? textField({ value: sc.name, key: `sn:${sc.id}`, label: 'Senaryo adı', onCommit: (v) => store.set(p('name'), v || 'Senaryo', `Senaryo adı: ${v}`) }) : sc.name),
       cols.map(([k, l]) => h('td.r', can ? numField({ value: sc[k], kind: 'int', integer: true, min: 0, compact: true, key: `s:${sc.id}:${k}`, label: l, onCommit: (v) => store.set(p(k), v, what(l.toLowerCase(), v)) }) : fmt.count(sc[k]))),
       h('td.r', can ? numField({ value: sc.commissionShare, kind: 'pct', min: 0, max: 1, compact: true, key: `s:${sc.id}:cs`, label: 'Primli pay', onCommit: (v) => store.set(p('commissionShare'), v, what('primli pay', fmt.pct(v))) }) : fmt.pct(sc.commissionShare)),
-      h('td.r', fmt.eur(sc.revenue)), h('td.r', fmt.eur(sc.contribution)),
-      h('td.r', { class: sc.gap < 0 ? 'neg' : 'pos' }, fmt.eur(sc.gap, { sign: true })),
+      h('td.r.res', fmt.eur(sc.revenue)), h('td.r.res', fmt.eur(sc.contribution)),
+      h('td.r.res', h('span.gap-pill', { class: sc.gap < 0 ? 'neg' : 'pos' }, fmt.eur(sc.gap, { sign: true }))),
       can ? h('td', h('button.icon-btn.danger', { type: 'button', 'aria-label': 'Senaryoyu sil', title: 'Senaryoyu sil', onclick: async () => {
         if (await confirmBox('Senaryo silinsin mi?', `“${sc.name}” silinecek.`)) store.change({ op: 'remove', path: ['scenarios'], id: sc.id }, `Senaryo “${sc.name}” silindi`);
       } }, icon('delete'))) : null);
   });
   return h('div.list-ed',
     h('div.mt-wrap', { 'data-scroll': 'scen' }, h('table.lt.scen',
-      h('thead', h('tr', h('th', 'Senaryo'), cols.map(([, l]) => h('th.r', l)), h('th.r', 'Primli pay'), h('th.r', 'Tahsilat'), h('th.r', 'Katkı'), h('th.r', 'Bütçe farkı'), can ? h('th') : null)),
+      h('thead', h('tr', h('th', 'Senaryo'), cols.map(([, l]) => h('th.r', l)), h('th.r', 'Primli pay'), h('th.r.res', 'Tahsilat'), h('th.r.res', 'Katkı'), h('th.r.res', 'Bütçe farkı'), can ? h('th') : null)),
       h('tbody', rows))),
     can ? h('button.btn.btn-ghost.add-row', { type: 'button', onclick: () => {
       const id = store.uid('sc');
