@@ -1,8 +1,8 @@
 /* Pieces every page uses: page header, the 12-month table and small edit helpers. */
-import { h, icon, numField, badge } from '../ui.js?v=34';
-import * as fmt from '../fmt.js?v=34';
-import * as store from '../store.js?v=34';
-import { MONTHS, MONTHS_SHORT } from '../model.js?v=34';
+import { h, icon, numField, badge } from '../ui.js?v=35';
+import * as fmt from '../fmt.js?v=35';
+import * as store from '../store.js?v=35';
+import { MONTHS, MONTHS_SHORT } from '../model.js?v=35';
 
 export const sum = (a) => a.reduce((s, v) => s + (v || 0), 0);
 export const editable = () => store.canEdit();

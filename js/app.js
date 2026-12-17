@@ -1,13 +1,13 @@
 /* App shell: login, header, navigation, router and live re-rendering. */
-import { h, icon, toast, snapshot, restore } from './ui.js?v=34';
-import * as fmt from './fmt.js?v=34';
-import * as store from './store.js?v=34';
-import { overview } from './views/overview.js?v=34';
-import { members } from './views/members.js?v=34';
-import { expenses } from './views/expenses.js?v=34';
-import { revenue, cashflow, pnl, taxes } from './views/money.js?v=34';
-import { breakeven, capital } from './views/plan.js?v=34';
-import { settings, checks, usersView, account, roleLabel, resetUsersCache } from './views/admin.js?v=34';
+import { h, icon, toast, snapshot, restore } from './ui.js?v=35';
+import * as fmt from './fmt.js?v=35';
+import * as store from './store.js?v=35';
+import { overview } from './views/overview.js?v=35';
+import { members } from './views/members.js?v=35';
+import { expenses } from './views/expenses.js?v=35';
+import { revenue, cashflow, pnl, taxes } from './views/money.js?v=35';
+import { breakeven, capital } from './views/plan.js?v=35';
+import { settings, checks, usersView, account, roleLabel, resetUsersCache } from './views/admin.js?v=35';
 
 const NAV = [
   { title: 'Özet', items: [{ id: 'genel', label: 'Genel Bakış', icon: 'dashboard', view: overview }] },
