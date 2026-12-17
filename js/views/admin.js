@@ -1,7 +1,7 @@
-import { h, icon, card, numField, textField, toggle, select, modal, confirmBox, toast, badge } from '../ui.js?v=30';
-import * as fmt from '../fmt.js?v=30';
-import * as store from '../store.js?v=30';
-import { page, note, editable } from './common.js?v=30';
+import { h, icon, card, numField, textField, toggle, select, modal, confirmBox, toast, badge } from '../ui.js?v=31';
+import * as fmt from '../fmt.js?v=31';
+import * as store from '../store.js?v=31';
+import { page, note, editable } from './common.js?v=31';
 
 /* ---------- Ayarlar ---------- */
 const PARAMS = [
@@ -147,7 +147,7 @@ export function usersView(ctx) {
     h('div.users', list.map((u) => h('article.user', { class: u.active ? '' : 'off' },
       h('div.user-id', h('span.avatar', (u.name || '?').trim().split(/\s+/).map((x) => x[0]).slice(0, 2).join('').toUpperCase()),
         h('div', h('b', u.name, u.id === me.id ? h('em.me', 'sen') : null), h('span', u.email),
-          h('span.muted', u.lastLogin ? `Son giriş ${fmt.when(u.lastLogin)}` : 'Henüz giriş yapmadı', u.mustChange ? ' • şifre değiştirmesi bekleniyor' : ''))),
+          h('span.muted', u.lastLogin ? `Son giriş ${fmt.when(u.lastLogin)}` : 'Henüz giriş yapmadı', u.mustChange ? ' • şifre değiştirmesi bekleniyor' : '', u.hpManaged ? ' • Healthperia ile giriş yapar, yetkisi oradan gelir' : u.hp ? ' • Healthperia hesabına bağlı' : ''))),
       h('div.user-ctl',
         select({ value: u.role, options: ROLES, key: 'ur:' + u.id, label: 'Yetki', disabled: u.id === me.id,
           onChange: (v) => patchUser(u, { role: v }, `${u.name}: ${roleLabel(v)}`, ctx.rerender) }),
@@ -189,5 +189,7 @@ export function account(ctx) {
     h('div.grid-2',
       card('Bilgilerin', { icon: 'person' },
         h('dl.facts', h('div', h('dt', 'Ad soyad'), h('dd', u.name)), h('div', h('dt', 'E-posta'), h('dd', u.email)), h('div', h('dt', 'Yetki'), h('dd', roleLabel(u.role))))),
-      card('Şifre değiştir', { icon: 'lock' }, form)));
+      u.hpManaged
+        ? card('Giriş', { icon: 'lock' }, note('Bu hesap Healthperia yönetim panelinden açılıyor; ayrı bir şifresi yok. Yetkin Healthperia’daki Moderatör Yönetimi’nden gelir.', 'info'))
+        : card('Şifre değiştir', { icon: 'lock' }, form)));
 }

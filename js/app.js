@@ -1,13 +1,13 @@
 /* App shell: login, header, navigation, router and live re-rendering. */
-import { h, icon, toast, snapshot, restore } from './ui.js?v=30';
-import * as fmt from './fmt.js?v=30';
-import * as store from './store.js?v=30';
-import { overview } from './views/overview.js?v=30';
-import { members } from './views/members.js?v=30';
-import { expenses } from './views/expenses.js?v=30';
-import { revenue, cashflow, pnl, taxes } from './views/money.js?v=30';
-import { breakeven, capital } from './views/plan.js?v=30';
-import { settings, checks, usersView, account, roleLabel, resetUsersCache } from './views/admin.js?v=30';
+import { h, icon, toast, snapshot, restore } from './ui.js?v=31';
+import * as fmt from './fmt.js?v=31';
+import * as store from './store.js?v=31';
+import { overview } from './views/overview.js?v=31';
+import { members } from './views/members.js?v=31';
+import { expenses } from './views/expenses.js?v=31';
+import { revenue, cashflow, pnl, taxes } from './views/money.js?v=31';
+import { breakeven, capital } from './views/plan.js?v=31';
+import { settings, checks, usersView, account, roleLabel, resetUsersCache } from './views/admin.js?v=31';
 
 const NAV = [
   { title: 'Özet', items: [{ id: 'genel', label: 'Genel Bakış', icon: 'dashboard', view: overview }] },
@@ -30,6 +30,7 @@ const NAV = [
     { id: 'hesabim', label: 'Hesabım', icon: 'person', view: account },
   ] },
 ];
+const HP_PANEL = 'https://healthperia.com/admin';
 const ROUTES = Object.fromEntries(NAV.flatMap((g) => g.items).map((i) => [i.id, i]));
 const app = document.getElementById('app');
 let shell = null, viewEl = null, pill = null, current = '';
@@ -93,6 +94,9 @@ function buildShell() {
   const nav = h('nav.side', { 'aria-label': 'Sayfalar' },
     NAV.map((g) => h('div.nav-group', h('p.nav-title', g.title),
       g.items.filter((i) => !i.admin || store.isAdmin()).map((i) => h('a.nav-link', { href: '#/' + i.id, 'data-id': i.id, onclick: close }, icon(i.icon), h('span', i.label))))),
+    // accounts tied to Healthperia get a way back: a new tab, the Healthperia session there is still open
+    u.hp ? h('a.nav-link.nav-ext', { href: HP_PANEL, target: '_blank', rel: 'noopener noreferrer', onclick: close },
+      icon('dashboard'), h('span', 'Healthperia Paneli'), icon('external', 'ext')) : null,
     h('div.nav-foot', h('span', 'Healthperia 2027')));
   viewEl = h('main.view', { id: 'view', tabindex: '-1' });
   shell = h('div.shell',
@@ -167,4 +171,29 @@ store.on((kind, info) => {
 window.addEventListener('hashchange', () => render(false));
 setInterval(paintPill, 30000);
 
-if (store.hasToken()) start(); else loginScreen();
+/* ---------- single sign-on from Healthperia ----------
+   The Healthperia panel opens this page as '#sso=<one-time code>'. The code is taken out of the
+   address before anything else runs (it never stays in history or reaches a server log), then
+   traded once for a session that lives in this tab only. */
+function takeSsoCode() {
+  if (!/^#sso=/.test(location.hash)) return null;
+  const m = /^#sso=([\w-]{43})$/.exec(location.hash);
+  history.replaceState(null, '', location.pathname + location.search + '#/genel');
+  return m ? m[1] : '';
+}
+async function ssoStart(code) {
+  app.replaceChildren(h('div.boot', h('img', { src: 'assets/healthperia-logo.svg', alt: 'Healthperia', width: 180, height: 35 }), h('span.spin'), h('p.muted', 'Healthperia hesabınla giriş yapılıyor…')));
+  try {
+    if (!code) throw new store.ApiError(401, 'Geçiş bağlantısı geçersiz. Healthperia panelindeki Finans bağlantısına yeniden bas.');
+    await store.ssoLogin(code);
+  } catch (e) {
+    if (store.hasToken()) { await start(); toast(e.message, 'error', 6000); }
+    else loginScreen(e.message);
+    return;
+  }
+  await start();
+}
+
+const ssoCode = takeSsoCode();
+if (ssoCode !== null) ssoStart(ssoCode);
+else if (store.hasToken()) start(); else loginScreen();

@@ -2,7 +2,7 @@
    Every edit is a small operation: applied locally at once (instant numbers), then sent in a batch.
    The server applies the same operations to the latest plan, so two people editing different
    fields never overwrite each other. */
-import { compute } from './model.js?v=30';
+import { compute } from './model.js?v=31';
 
 export const API = location.hostname === 'localhost' || location.hostname === '127.0.0.1'
   ? (new URLSearchParams(location.search).get('api') || 'https://hp-finans-api.healthperiaglobal.workers.dev')
@@ -46,6 +46,14 @@ export async function login(email, password, remember = false) {
   const r = await api('/api/login', { method: 'POST', body: { email, password } });
   dropToken();
   (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, r.token);
+  state.user = r.user;
+  return r.user;
+}
+/* single sign-on from the Healthperia admin panel: a one-time code becomes a session for this tab only */
+export async function ssoLogin(code) {
+  const r = await api('/api/sso/redeem', { method: 'POST', body: { code } });
+  dropToken();
+  sessionStorage.setItem(TOKEN_KEY, r.token);
   state.user = r.user;
   return r.user;
 }

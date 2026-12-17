@@ -1,5 +1,5 @@
 /* Small DOM toolkit: element builder, filled icons, toasts, dialogs and the editable fields. */
-import * as fmt from './fmt.js?v=30';
+import * as fmt from './fmt.js?v=31';
 
 export function h(tag, attrs, ...kids) {
   // 'tag.class.class#id'
@@ -81,6 +81,7 @@ const P = {
   download: "<path d=\"M12 3a1 1 0 0 1 1 1v8.6l2.8-2.8a1 1 0 1 1 1.4 1.4l-4.5 4.5a1 1 0 0 1-1.4 0l-4.5-4.5a1 1 0 0 1 1.4-1.4l2.8 2.8V4a1 1 0 0 1 1-1z\"/><rect x=\"4\" y=\"18\" width=\"16\" height=\"2.6\" rx=\"1.3\"/>",
   flag: "<rect x=\"4\" y=\"3\" width=\"2\" height=\"19\" rx=\"1\"/><path d=\"M7 4h11.4a.8.8 0 0 1 .65 1.27L16.4 9l2.65 3.73A.8.8 0 0 1 18.4 14H7z\"/>",
   clock: "<path fill-rule=\"evenodd\" d=\"M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19zM11 6.8v5.6l3.6 3.6 1.4-1.4-3-3V6.8z\"/>",
+  external: "<path d=\"M14 3h6a1 1 0 0 1 1 1v6a1 1 0 0 1-2 0V6.4l-7.3 7.3a1 1 0 0 1-1.4-1.4L17.6 5H14a1 1 0 0 1 0-2z\"/><path d=\"M5 6h5a1 1 0 0 1 0 2H6v10h10v-4a1 1 0 0 1 2 0v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z\"/>",
   magic: "<path d=\"M5.2 15.4 15.4 5.2a1.6 1.6 0 0 1 2.3 0l1.1 1.1a1.6 1.6 0 0 1 0 2.3L8.6 18.8a1.6 1.6 0 0 1-2.3 0l-1.1-1.1a1.6 1.6 0 0 1 0-2.3z\"/><path d=\"M6.5 2.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8L4 5l1.8-.7zM19 13.5l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6zM11.5 2l.45 1.15 1.15.45-1.15.45-.45 1.15-.45-1.15-1.15-.45 1.15-.45z\"/>",
 };
 export function icon(name, cls = '') {
