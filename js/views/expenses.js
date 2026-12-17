@@ -1,9 +1,9 @@
-import { h, icon, card, kpi, numField, textField, select, toggle, segmented, confirmBox, badge } from '../ui.js';
-import * as fmt from '../fmt.js';
-import * as store from '../store.js';
-import { MONTHS } from '../model.js';
-import { barChart, donut, legend, PALETTE } from '../charts.js';
-import { page, monthTable, note, sum, editable, monthOptions } from './common.js';
+import { h, icon, card, kpi, numField, textField, select, toggle, segmented, confirmBox, badge } from '../ui.js?v=5';
+import * as fmt from '../fmt.js?v=5';
+import * as store from '../store.js?v=5';
+import { MONTHS } from '../model.js?v=5';
+import { barChart, donut, legend, PALETTE } from '../charts.js?v=5';
+import { page, monthTable, note, sum, editable, monthOptions } from './common.js?v=5';
 
 const open = new Set();
 const filter = { est: false };

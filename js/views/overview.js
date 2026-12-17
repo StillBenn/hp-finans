@@ -1,9 +1,9 @@
-import { h, icon, card, stepper, segmented, select, badge } from '../ui.js';
-import * as fmt from '../fmt.js';
-import * as store from '../store.js';
-import { MONTHS, compute, firstNegative } from '../model.js';
-import { lineChart, barChart, donut, legend, PALETTE, C } from '../charts.js';
-import { page, monthTable, note, sum, monthOptions } from './common.js';
+import { h, icon, card, stepper, segmented, select, badge } from '../ui.js?v=5';
+import * as fmt from '../fmt.js?v=5';
+import * as store from '../store.js?v=5';
+import { MONTHS, compute, firstNegative } from '../model.js?v=5';
+import { lineChart, barChart, donut, legend, PALETTE, C } from '../charts.js?v=5';
+import { page, monthTable, note, sum, monthOptions } from './common.js?v=5';
 
 /* the scenario calculator keeps its numbers while you move around (not saved to the plan) */
 const calc = { doctor: 100, hospital: 0, clinic: 0, share: 'all', month: null };

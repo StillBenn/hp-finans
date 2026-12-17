@@ -1,8 +1,8 @@
 /* Hand-built SVG charts: line/area, bars (grouped or stacked), donut and sparkline.
    They size themselves to their box, redraw on resize, and every chart has a hover tooltip. */
-import { h, s } from './ui.js';
-import * as fmt from './fmt.js';
-import { MONTHS } from './model.js';
+import { h, s } from './ui.js?v=5';
+import * as fmt from './fmt.js?v=5';
+import { MONTHS } from './model.js?v=5';
 
 /* validated categorical order (dark surface #061544) */
 export const PALETTE = ['#338ced', '#e76624', '#00a888', '#d28e05', '#9887ef', '#e24d8b'];

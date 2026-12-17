@@ -1,10 +1,10 @@
-import { h, icon, card, kpi } from '../ui.js';
-import * as fmt from '../fmt.js';
-import * as store from '../store.js';
-import { MONTHS, firstNegative } from '../model.js';
-import { lineChart, barChart, legend, PALETTE, C } from '../charts.js';
-import { page, monthTable, note, sum, facts, editable } from './common.js';
-import { totalCost } from './overview.js';
+import { h, icon, card, kpi } from '../ui.js?v=5';
+import * as fmt from '../fmt.js?v=5';
+import * as store from '../store.js?v=5';
+import { MONTHS, firstNegative } from '../model.js?v=5';
+import { lineChart, barChart, legend, PALETTE, C } from '../charts.js?v=5';
+import { page, monthTable, note, sum, facts, editable } from './common.js?v=5';
+import { totalCost } from './overview.js?v=5';
 
 /* ---------- Gelirler ---------- */
 export function revenue() {
