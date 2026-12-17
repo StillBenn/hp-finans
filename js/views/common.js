@@ -1,0 +1,62 @@
+/* Pieces every page uses: page header, the 12-month table and small edit helpers. */
+import { h, icon, numField, badge } from '../ui.js';
+import * as fmt from '../fmt.js';
+import * as store from '../store.js';
+import { MONTHS, MONTHS_SHORT } from '../model.js';
+
+export const sum = (a) => a.reduce((s, v) => s + (v || 0), 0);
+export const editable = () => store.canEdit();
+
+export function page(title, sub, actions, ...body) {
+  return h('div.page',
+    h('header.page-head', h('div', h('h1', title), sub ? h('p.page-sub', sub) : null), actions ? h('div.page-actions', actions) : null),
+    body);
+}
+
+/* set one value in the plan; `what` becomes the change-log line */
+export function put(path, what) {
+  return (v) => store.set(path, v, what(v));
+}
+
+export function estimateBadge(on) { return on ? badge('Teyit bekliyor', 'warn') : null; }
+
+/* ---------- 12-month table ----------
+   rows: { label, values, format, total: 'sum'|'last'|'max'|'none'|number, cls, hint, edit:{ path(m), kind, what(m,v), min }, tone } | { section } */
+export function monthTable(key, rows, { yearLabel = 'Yıl', highlight } = {}) {
+  const can = editable();
+  const head = h('tr', h('th.mt-label', h('span.mt-unit', 'Tutarlar €')), MONTHS_SHORT.map((m, i) => h('th', { class: i === highlight ? 'hl' : '' , title: MONTHS[i] }, m)), h('th.mt-year', yearLabel));
+  const body = rows.filter(Boolean).map((r) => {
+    if (r.section) return h('tr.mt-section', h('th', { colspan: 14, scope: 'colgroup' }, r.section));
+    const f = r.format || fmt.n0;
+    const tot = r.total === 'none' ? null : typeof r.total === 'number' ? r.total
+      : r.total === 'last' ? r.values[11] : r.total === 'max' ? Math.max(...r.values) : r.total === 'first' ? r.values[0] : sum(r.values);
+    const cells = r.values.map((v, m) => {
+      if (r.edit && can) {
+        const e = r.edit;
+        return h('td.mt-edit', { class: m === highlight ? 'hl' : '' }, numField({ value: v, kind: e.kind || 'eur', key: `${key}:${r.label}:${m}`, compact: true, min: e.min,
+          integer: e.integer, label: `${r.label} • ${MONTHS[m]}`, placeholder: e.placeholder ? e.placeholder(m) : undefined,
+          onCommit: (nv) => (e.commit ? e.commit(m, nv) : store.set(e.path(m), nv, e.what(m, nv))) }));
+      }
+      const neg = (r.tone ? r.tone(v) : null) || (typeof v === 'number' && Math.round(v) < 0 && r.negRed !== false ? 'neg' : '');
+      return h('td', { class: [neg, m === highlight ? 'hl' : ''].filter(Boolean).join(' ') }, f(v));
+    });
+    const totNeg = typeof tot === 'number' && Math.round(tot) < 0 && r.negRed !== false ? 'neg' : '';
+    return h('tr', { class: r.cls || '' },
+      h('th.mt-label', { scope: 'row', title: r.hint || null }, h('span', r.label), r.hint ? h('em.mt-hint', r.hint) : null, r.badge || null),
+      cells, h('td.mt-year', { class: totNeg }, tot == null ? '' : f(tot)));
+  });
+  return h('div.mt-wrap', { 'data-scroll': key }, h('table.mt', h('thead', head), h('tbody', body)));
+}
+
+/* a small "label: value" list */
+export function facts(items) {
+  return h('dl.facts', items.filter(Boolean).map((i) => h('div', { class: i.cls || '' }, h('dt', i.label, i.hint ? h('em', i.hint) : null), h('dd', i.value))));
+}
+
+export function empty(text, ic = 'info') { return h('div.empty', icon(ic), h('p', text)); }
+
+export function note(text, kind = 'info') {
+  return h('div.note', { class: 'note-' + kind }, icon(kind === 'warn' ? 'warning' : kind === 'ok' ? 'ok' : 'info'), h('div', text));
+}
+
+export const monthOptions = MONTHS.map((m, i) => ({ value: i + 1, label: m }));

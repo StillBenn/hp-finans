@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="katman_1" xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 500 500">
+  <!-- ÜRETİLMİŞTİR — elle düzenleme. Kaynak: healthperia-icon.svg (2026-11-17, "H+" ikonu,
+       Healthperia Revizeler: "bu da mobile app site ikonu"). Karo zaten 500x500 tuvalin
+       kenarından kenarına → kırpma gerekmez, çizim birebir aynı.
+       Kaynak ikon güncellenirse bu dosyayı da aynen yeniden kopyala. -->
+  <!-- Generator: Adobe Illustrator 31.0.0, SVG Export Plug-In . SVG Version: 2.1.5 Build 84)  -->
+  <defs>
+    <style>
+      .st0 {
+        fill: url(#Adsız_degrade_4);
+      }
+
+      .st1 {
+        fill: none;
+      }
+
+      .st2 {
+        fill: #4ea8ff;
+      }
+
+      .st3 {
+        fill: #c1c1c1;
+      }
+
+      .st4 {
+        fill: url(#Adsız_degrade_2);
+      }
+
+      .st5 {
+        clip-path: url(#clippath);
+      }
+    </style>
+    <linearGradient id="Adsız_degrade_4" data-name="Adsız degrade 4" x1="-53.7698" y1="-.7698" x2="465.7698" y2="518.7698" gradientTransform="translate(44 -9)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0c1c4f"/>
+      <stop offset=".08" stop-color="#0c1c4f"/>
+      <stop offset=".16" stop-color="#0d164d"/>
+      <stop offset=".2" stop-color="#0a164a"/>
+      <stop offset=".25" stop-color="#041548"/>
+      <stop offset=".3" stop-color="#001647"/>
+      <stop offset=".35" stop-color="#001645"/>
+      <stop offset=".4" stop-color="#001642"/>
+      <stop offset=".5" stop-color="#000d41"/>
+      <stop offset=".6" stop-color="#000d3a"/>
+      <stop offset=".7" stop-color="#000d39"/>
+      <stop offset=".8" stop-color="#000e35"/>
+      <stop offset=".88" stop-color="#000d32"/>
+      <stop offset="1" stop-color="#000d32"/>
+    </linearGradient>
+    <clipPath id="clippath">
+      <rect class="st1" x="0" y="0" width="500" height="500" rx="80.8973" ry="80.8973"/>
+    </clipPath>
+    <linearGradient id="Adsız_degrade_2" data-name="Adsız degrade 2" x1="-20.4091" y1="32.5629" x2="432.3416" y2="485.3136" gradientTransform="translate(44 -9)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff" stop-opacity=".464"/>
+      <stop offset=".12" stop-color="#fff" stop-opacity=".336"/>
+      <stop offset=".29" stop-color="#fff" stop-opacity=".144"/>
+      <stop offset=".39" stop-color="#fff" stop-opacity=".028"/>
+      <stop offset=".46" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect id="_x30_2B_x5F_TILE_x5F_VECTOR_x5F_SURFACE" class="st0" x="0" width="500" height="500" rx="80.256" ry="80.256"/>
+  <g class="st5">
+    <g id="_x30_2C_x5F_TOP_x5F_LEFT_x5F_PURE_x5F_WHITE_x5F_REFLECTION">
+      <path class="st4" d="M78.8115,0h340.9325c50.0549,0,80.256,42.6919,80.256,81.2741v340.2532c0,37.8228-33.5429,78.4727-78.2011,78.4727H76.8368C48.4747,500-10.4775,472.6982,0,393.5779V77.021C0,38.5906,35.2166,0,78.8115,0Z"/>
+    </g>
+  </g>
+  <path class="st3" d="M374.3979,139.5284v289.2976h-41.3274v-128.9415h-166.141v128.9415h-41.3274V139.5284h41.3274v124.3979h166.141v-124.3979H374.3979Z"/>
+  <path class="st2" d="M461.4873,104.1091h-31.18v29.2294h-23.1208v-29.2294h-31.0039v-20.9747h31.0039v-29.2293h23.1208v29.2293h31.18V104.1091Z"/>
+</svg>
