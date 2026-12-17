@@ -1,8 +1,8 @@
 /* Hand-built SVG charts: line/area, bars (grouped or stacked), donut and sparkline.
    They size themselves to their box, redraw on resize, and every chart has a hover tooltip. */
-import { h, s } from './ui.js?v=13';
-import * as fmt from './fmt.js?v=13';
-import { MONTHS } from './model.js?v=13';
+import { h, s } from './ui.js?v=16';
+import * as fmt from './fmt.js?v=16';
+import { MONTHS } from './model.js?v=16';
 
 /* Categorical order for groups and sources, validated on the card surface (#0a1a4f, dark mode):
    lightness band, chroma, CVD and normal-vision separation all pass. Red and green are not in it:
@@ -132,7 +132,7 @@ export function lineChart({ series, labels, height = 260, format = fmt.compact, 
       const closed = `${d}L${f1(pts[n - 1][0])},${f1(base)}L${f1(pts[0][0])},${f1(base)}Z`;
       if (se.area) {
         if (signed(se)) {
-          grad(`${id}p${k}`, C.pos, 0.34, 0.02); grad(`${id}n${k}`, C.neg, 0.4, 0.03, true);
+          grad(`${id}p${k}`, C.pos, 0.22, 0.01); grad(`${id}n${k}`, C.neg, 0.24, 0.02, true);
           svg.append(s('path', { d: closed, fill: `url(#${id}p${k})`, 'clip-path': `url(#${id}up)`, class: 'ch-area' }),
             s('path', { d: closed, fill: `url(#${id}n${k})`, 'clip-path': `url(#${id}dn)`, class: 'ch-area' }));
         } else {
@@ -157,7 +157,10 @@ export function lineChart({ series, labels, height = 260, format = fmt.compact, 
         s('circle', { cx, cy, r: 5.5, fill: col, stroke: '#0a1a4f', 'stroke-width': 2.5, class: 'ch-pt' }));
       if (mk.label) {
         const right = cx > W - 160;
-        const up = cy > PAD.t + 26;
+        // put the label on the side away from the incoming line, if it fits
+        const prev = mk.index > 0 ? Y(se.values[mk.index - 1] ?? v) : cy;
+        const fitsUp = cy > PAD.t + 26, fitsDown = cy + 26 < H - PAD.b;
+        const up = right ? (prev > cy ? fitsUp : !fitsDown) : fitsUp;
         svg.append(s('text', { x: right ? cx - 14 : cx + 14, y: up ? cy - 14 : cy + 22, 'text-anchor': right ? 'end' : 'start', class: 'ch-mark ' + (v < 0 ? 'neg' : 'pos') }, mk.label));
       }
     }
@@ -224,7 +227,7 @@ export function barChart({ series, labels, height = 260, stacked = false, format
       if (!fills.has(key)) {
         const gid = id + 'f' + fills.size;
         defs.append(s('linearGradient', { id: gid, x1: 0, x2: 0, y1: down ? 1 : 0, y2: down ? 0 : 1 },
-          s('stop', { offset: '0%', 'stop-color': tint(color, 0.28) }), s('stop', { offset: '100%', 'stop-color': color, 'stop-opacity': 0.78 })));
+          s('stop', { offset: '0%', 'stop-color': tint(color, 0.13) }), s('stop', { offset: '100%', 'stop-color': color, 'stop-opacity': 0.9 })));
         fills.set(key, `url(#${gid})`);
       }
       return fills.get(key);
@@ -261,8 +264,9 @@ export function barChart({ series, labels, height = 260, stacked = false, format
           const a = v > 0 ? p : q, b = a + v;
           if (v > 0) p = b; else q = b;
           // 2px surface gap between segments
-          const gap = 1;
-          const y0 = Y(a) + (v > 0 ? (a === 0 ? 0 : -gap) : gap), y1 = Y(b);
+          // a 2px surface gap between segments, and a 1.5px gap off the zero line when bars go both ways
+          const gap = a === 0 ? (lo < 0 && hi > 0 ? 1.5 : 0) : 2;
+          const y0 = Y(a) + (v > 0 ? -gap : gap), y1 = Y(b);
           const el = bar(cx, y0, y1, se.color, k === (v > 0 ? lastPos : lastNeg));
           if (el) bars.append(el);
         });
@@ -278,7 +282,7 @@ export function barChart({ series, labels, height = 260, stacked = false, format
       const X = (i) => pl + band * (i + 0.5);
       const d = smooth(line.values.map((v, i) => [X(i), Y(v)]));
       svg.append(s('path', { d, fill: 'none', stroke: line.color || C.net, 'stroke-width': 2.2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', pathLength: 1, class: 'ch-line', style: `--glow:${line.color || C.net}` }));
-      line.values.forEach((v, i) => svg.append(s('circle', { cx: X(i), cy: Y(v), r: 3.6, fill: v < 0 ? C.neg : C.pos, stroke: '#0a1a4f', 'stroke-width': 2, class: 'ch-pt' })));
+      line.values.forEach((v, i) => svg.append(s('circle', { cx: X(i), cy: Y(v), r: 2.6, fill: '#071340', stroke: line.color || C.net, 'stroke-width': 1.6, class: 'ch-pt' })));
     }
     const hit = s('rect', { x: pl, y: 0, width: iw, height: H, fill: 'transparent', class: 'ch-hit' });
     const move = (ev) => {

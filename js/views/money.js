@@ -1,10 +1,10 @@
-import { h, icon, card, kpi, modal, segmented, toast } from '../ui.js?v=13';
-import * as fmt from '../fmt.js?v=13';
-import * as store from '../store.js?v=13';
-import { MONTHS, firstNegative, compute } from '../model.js?v=13';
-import { lineChart, barChart, legend, PALETTE, C } from '../charts.js?v=13';
-import { page, monthTable, note, sum, facts, editable } from './common.js?v=13';
-import { totalCost } from './overview.js?v=13';
+import { h, icon, card, kpi, modal, segmented, toast } from '../ui.js?v=16';
+import * as fmt from '../fmt.js?v=16';
+import * as store from '../store.js?v=16';
+import { MONTHS, firstNegative, compute } from '../model.js?v=16';
+import { lineChart, barChart, legend, PALETTE, C } from '../charts.js?v=16';
+import { page, monthTable, note, sum, facts, editable } from './common.js?v=16';
+import { totalCost } from './overview.js?v=16';
 
 /* ---------- Gelirler ---------- */
 export function revenue() {
@@ -18,7 +18,7 @@ export function revenue() {
       kpi({ label: 'Stripe kesintisi', value: fmt.eur(-r.year.stripe), sub: r.year.revenue ? `Tahsilatın ${fmt.pct(r.year.stripe / r.year.revenue)}` : '—', icon: 'percent' }),
       kpi({ label: 'Satış primi', value: fmt.eur(-r.year.commissionTotal), sub: 'Ekber ve Merve', icon: 'users' })),
     h('div.grid-2',
-      card('Aylık tekrarlayan gelir', { icon: 'trend', sub: 'Ödeme yapan üyelerin aylık değeri ve tahsil edilen', actions: legend([{ name: 'MRR', color: C.line }, { name: 'Tahsilat', color: C.pos, dash: true }]) },
+      card('Aylık tekrarlayan gelir', { icon: 'trend', sub: M.mrr.every((v, i) => Math.abs(v - M.revenue[i]) < 0.5) ? 'MRR ve tahsilat eşit, çizgiler üst üste' : 'Üye değeri ve tahsil edilen', actions: legend([{ name: 'MRR', color: C.line }, { name: 'Tahsilat', color: C.pos, dash: true }]) },
         lineChart({ series: [{ name: 'MRR', color: C.line, values: M.mrr, area: true }, { name: 'Tahsilat', color: C.pos, values: M.revenue, dash: true }], height: 240 })),
       card('Kaynağa göre', { icon: 'users', sub: 'Tahsilat', actions: legend(series) }, barChart({ series, stacked: true, height: 240, totalLabel: 'Toplam' }))),
     card('Gelir tablosu', { icon: 'grid', cls: 'quiet', fold: 'rev', sub: 'Üyeler, tahsilat, Stripe ve prim; ay ay' },
@@ -167,7 +167,8 @@ export function pnl() {
       kpi({ label: 'Vergi öncesi', value: fmt.eur(r.year.pretax),  icon: 'scale' }),
       kpi({ label: 'Net kâr / zarar', value: fmt.eur(r.year.net), sub: r.year.margin == null ? '' : `Marj ${fmt.pct(r.year.margin)}`, icon: 'target' })),
     card('Birikimli net sonuç', { icon: 'trend', sub: 'Yıl başından bu yana toplam kâr veya zarar' },
-      lineChart({ series: [{ name: 'Birikimli net', color: C.net, values: r.breakeven.cumNet, area: true }], negative: true, height: 240 })),
+      lineChart({ series: [{ name: 'Birikimli net', color: C.net, values: r.breakeven.cumNet, area: true }], negative: true, height: 260,
+        markers: [{ index: 11, label: `Yıl sonu ${fmt.eur(r.breakeven.cumNet[11])}` }] })),
     card('Kâr ve zarar tablosu', { icon: 'grid', cls: 'quiet', fold: 'pnl', sub: 'Gelirden net sonuca, ay ay' },
       monthTable('pnl', [
         { label: 'Gelir', values: r.members.revenue, cls: 'strong' },
