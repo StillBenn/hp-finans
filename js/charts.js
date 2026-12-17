@@ -55,7 +55,7 @@ function showTip(tip, box, x, title, rows) {
 }
 const hideTip = (tip) => tip.classList.remove('on');
 
-const PAD = { t: 14, r: 12, b: 28, l: 58 };
+const PAD = { t: 14, r: 12, b: 28, l: 70 };
 
 /* ---------- line / area ----------
    series: [{ name, color, values, area, dash, width }]   labels default: month short names */
@@ -67,7 +67,7 @@ export function lineChart({ series, labels, height = 260, format = fmt.compact, 
     if (min != null) lo = Math.min(lo, min);
     const T = ticks(lo, hi, H < 200 ? 3 : 4);
     lo = T[0]; hi = T[T.length - 1];
-    const pl = W < 420 ? 44 : PAD.l;
+    const pl = W < 420 ? 60 : PAD.l;
     const iw = W - pl - PAD.r, ih = H - PAD.t - PAD.b;
     const X = (i) => pl + (n === 1 ? iw / 2 : (i * iw) / (n - 1));
     const Y = (v) => PAD.t + ih - ((v - lo) / (hi - lo || 1)) * ih;
@@ -119,10 +119,10 @@ export function lineChart({ series, labels, height = 260, format = fmt.compact, 
       if (mk.index == null) continue;
       const se = series[mk.series || 0];
       const cx = X(mk.index), cy = Y(se.values[mk.index]);
-      svg.append(s('circle', { cx, cy, r: 5.5, fill: mk.color || C.bad, stroke: '#061544', 'stroke-width': 2 }));
+      svg.append(s('circle', { cx, cy, r: mk.end ? 5 : 5.5, fill: mk.color || C.bad, stroke: '#061544', 'stroke-width': mk.end ? 3 : 2 }));
       if (mk.label) {
         const right = cx > W - 140;
-        svg.append(s('text', { x: right ? cx - 10 : cx + 10, y: cy - 10, 'text-anchor': right ? 'end' : 'start', class: 'ch-mark' }, mk.label));
+        svg.append(s('text', { x: right ? cx - 10 : cx + 10, y: cy - 12, 'text-anchor': right ? 'end' : 'start', class: 'ch-mark' + (mk.color === C.good ? ' good' : '') }, mk.label));
       }
     }
     // hover
@@ -165,7 +165,7 @@ export function barChart({ series, labels, height = 260, stacked = false, format
     if (line) for (const v of line.values) { hi = Math.max(hi, v); lo = Math.min(lo, v); }
     const T = ticks(lo, hi, H < 200 ? 3 : 4);
     lo = T[0]; hi = T[T.length - 1];
-    const pl = W < 420 ? 44 : PAD.l;
+    const pl = W < 420 ? 60 : PAD.l;
     const iw = W - pl - PAD.r, ih = H - PAD.t - PAD.b;
     const band = iw / n;
     const Y = (v) => PAD.t + ih - ((v - lo) / (hi - lo || 1)) * ih;

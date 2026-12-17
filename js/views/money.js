@@ -3,7 +3,7 @@ import * as fmt from '../fmt.js';
 import * as store from '../store.js';
 import { MONTHS, firstNegative } from '../model.js';
 import { lineChart, barChart, legend, PALETTE, C } from '../charts.js';
-import { page, monthTable, note, sum, facts } from './common.js';
+import { page, monthTable, note, sum, facts, editable } from './common.js';
 import { totalCost } from './overview.js';
 
 /* ---------- Gelirler ---------- */
@@ -54,7 +54,13 @@ export function cashflow() {
   const neg = firstNegative(c.closing);
   const hasFin = c.financing.some((v) => v !== 0);
   return page('Nakit Akışı', 'Kasaya ne giriyor, ne çıkıyor, ay sonunda ne kalıyor. Ek finansmanı aşağıdaki tabloya yazabilirsin.', null,
-    neg != null ? note(h('span', h('b', `Kasa ${MONTHS[neg]} ayında eksiye düşüyor.`), ` Ek finansman olmadan en derin açık ${fmt.eur(c.peakNeed)}. Açığı kapatmak için “Ek finansman” satırına tutar yazabilirsin.`), 'warn')
+    neg != null ? note(h('span', h('b', `Kasa ${MONTHS[neg]} ayında eksiye düşüyor.`), ` Ek finansman olmadan en derin açık ${fmt.eur(c.peakNeed)}. Açığı kapatmak için “Ek finansman” satırına tutar yazabilirsin. `,
+      editable() ? h('button.link.inline-link', { type: 'button', onclick: () => {
+        const el = document.querySelector(`[data-k="cash:Ek finansman:${neg}"]`);
+        if (!el) return;
+        el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+        setTimeout(() => el.focus({ preventScroll: true }), 450);
+      } }, `${MONTHS[neg]} ayına finansman ekle`, icon('chevron')) : null), 'warn')
       : note(`Kasa yıl boyunca artıda kalıyor. En düşük ay sonu bakiyesi ${fmt.eur(Math.min(...c.closing))}.`, 'ok'),
     h('div.kpis',
       kpi({ label: 'Ocak başında kasa', value: fmt.eur(r.capital.janCash), icon: 'wallet', sub: `Devreden ${fmt.eur(c.opening[0])}` }),

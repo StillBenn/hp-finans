@@ -94,7 +94,7 @@ function buildShell() {
   const nav = h('nav.side', { 'aria-label': 'Sayfalar' },
     NAV.map((g) => h('div.nav-group', h('p.nav-title', g.title),
       g.items.filter((i) => !i.admin || store.isAdmin()).map((i) => h('a.nav-link', { href: '#/' + i.id, 'data-id': i.id, onclick: close }, icon(i.icon), h('span', i.label))))),
-    h('div.nav-foot', h('span', 'Healthperia 2027'), h('span', 'Excel ile hücre hücre aynı')));
+    h('div.nav-foot', h('span', 'Healthperia 2027')));
   viewEl = h('main.view', { id: 'view', tabindex: '-1' });
   shell = h('div.shell',
     h('header.top',

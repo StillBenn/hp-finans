@@ -19,9 +19,9 @@ export function tl(v) { return v == null || !isFinite(v) ? '—' : `${fix(F0.for
 export function compact(v) {
   if (v == null || !isFinite(v)) return '—';
   const a = Math.abs(v), sign = v < 0 ? MINUS : '';
-  if (a >= 1e6) return `${sign}${F1.format(a / 1e6)} Mn €`;
-  if (a >= 1e4) return `${sign}${F0.format(a / 1e3)} B €`;
-  if (a >= 1e3) return `${sign}${F1.format(a / 1e3)} B €`;
+  if (a >= 1e6) return `${sign}${F1.format(a / 1e6)} mn €`;
+  if (a >= 1e4) return `${sign}${F0.format(a / 1e3)} bin €`;
+  if (a >= 1e3) return `${sign}${F1.format(a / 1e3)} bin €`;
   return `${sign}${F0.format(a)} €`;
 }
 export function pct(v, d = 1) {

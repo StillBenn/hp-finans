@@ -1,4 +1,4 @@
-import { h, icon, card, stepper, segmented, select } from '../ui.js';
+import { h, icon, card, stepper, segmented, select, badge } from '../ui.js';
 import * as fmt from '../fmt.js';
 import * as store from '../store.js';
 import { MONTHS, compute, firstNegative } from '../model.js';
@@ -47,7 +47,8 @@ function scenarioCard(plan, r, neg) {
   const budgetGap = out.gap;
   const field = (key, label) => h('div.qc-field', h('span', label), stepper({ value: calc[key], key: 'qc:' + key, label, onCommit: (v) => { calc[key] = v; rerender(); } }));
   const row = (label, v, cls = '') => h('div.qc-row', { class: cls }, h('span', label), h('b', fmt.eur(v, { sign: cls !== 'strong' && cls !== 'first' })));
-  return card('Senaryo dene', { icon: 'bolt', cls: 'qc', sub: 'Seçtiğin ay, ödeme yapan bu üyelerle geçseydi kasa ne olurdu? Plana kaydedilmez.' },
+  return card('Bu ay kaç üye ödeme yaparsa kasa ne olur?', { icon: 'bolt', cls: 'qc', sub: 'Seçtiğin ayda ödeme yapan üye sayısını değiştir. Denemen mevcut planı etkilemez.',
+    actions: badge('Plana kaydedilmez', '') },
     h('div.qc-grid',
       h('div.qc-inputs',
         h('div.qc-field', h('span', 'Ay'), select({ value: m + 1, options: monthOptions, key: 'qc:month', label: 'Ay', cls: 'qc-month', onChange: (v) => { calc.month = Number(v) - 1; rerender(); } })),
@@ -62,13 +63,14 @@ function scenarioCard(plan, r, neg) {
         row('Stripe ve satış primi', -(out.stripe + out.commission)),
         row('Giderler ve vergiler', -mw.bills),
         mw.financing ? row('Ek finansman', mw.financing) : null,
-        h('div.qc-row.strong', { class: ok ? 'good' : 'bad' }, h('span', 'Ay sonu kasa'), h('b', fmt.eur(mw.closing))),
-        h('div.qc-result', { class: ok ? 'good' : 'bad' }, icon(ok ? 'ok' : 'warning'),
+        h('div.qc-final', { class: ok ? 'good' : 'bad' },
+          h('div.qc-close', h('span', `${MONTHS[m]} sonu kasa`), h('b', fmt.eur(mw.closing))),
+          h('div.qc-result', icon(ok ? 'ok' : 'warning'),
           h('div',
             h('b', ok ? `${MONTHS[m]} sonunda kasada ${fmt.eur(mw.closing)} kalır.`
               : need == null ? `${MONTHS[m]} sonunda kasa ${fmt.eur(-mw.closing)} eksikte kalır.`
                 : `Kasanın eksiye düşmemesi için ${fmt.count(need)} doktor daha gerekiyor.`),
-            h('span', `Ay başı kasa planındaki gerçek rakam. Aylık ortalama bütçeye göre bu üyeler ${fmt.eur(budgetGap, { sign: true })} ${budgetGap >= 0 ? 'fazla' : 'eksik'} bırakıyor.`))))));
+            h('span', `Ay başı kasa planındaki gerçek rakam. Aylık ortalama bütçeye göre bu üyeler ${fmt.eur(budgetGap, { sign: true })} ${budgetGap >= 0 ? 'fazla' : 'eksik'} bırakıyor.`)))))));
 }
 
 let rerender = () => {};
@@ -105,7 +107,7 @@ export function overview(ctx) {
         : `Kasanın en düşük olduğu ay ${MONTHS[low]}: ${fmt.eur(cash.closing[low])}.`),
       h('div.hero-actions',
         h('button.btn.btn-primary', { type: 'button', onclick: toScenario }, icon('bolt'), 'Senaryo dene'),
-        h('a.btn.btn-ghost', { href: '#/nakit' }, 'Nakit akışını incele', icon('chevron')))),
+        h('a.btn.btn-ghost.hero-link', { href: '#/nakit' }, 'Nakit akışını incele', icon('chevron')))),
     h('dl.hero-stats',
       stat('Ocak başında kasa', fmt.eur(r.capital.janCash), 'Sermaye, iade ve kuruluş sonrası'),
       stat('Yıllık gelir', fmt.eur(r.year.revenue), `Aralık ayı ${fmt.eur(M.revenue[11])}`),
@@ -118,11 +120,13 @@ export function overview(ctx) {
   return page('Genel Bakış', `${plan.meta.title} • ${fmt.when(store.state.updatedAt)} güncellendi${store.state.updatedBy ? ' • ' + store.state.updatedBy : ''}`, null,
     alerts.length ? h('div.alerts', alerts) : null,
     hero,
+    card('Kasa', { icon: 'bank', sub: 'Her ay sonunda bankada kalan para', actions: h('a.link', { href: '#/nakit' }, 'Ayrıntı', icon('chevron')) },
+      lineChart({ series: [{ name: 'Ay sonu kasa', color: C.line, values: cash.closing, area: true }], negative: true, height: 280,
+        markers: [...(neg != null && neg < 10 ? [{ index: neg, label: `${MONTHS[neg]}: eksiye düşer` }] : []),
+          { index: 11, label: `Yıl sonu ${fmt.eur(cash.closing[11])}`, color: cash.closing[11] < 0 ? C.bad : C.good, end: true }],
+        extraRows: (m) => [{ sep: true }, { name: 'Tahsilat', value: fmt.eur(cash.collections[m]) }, { name: 'Ödemeler', value: fmt.eur(-(cash.operatingPay[m] + cash.stripe[m] + cash.commissions[m] + cash.taxPayments[m])) }] })),
+    h('div#senaryo', scenarioCard(plan, r, neg)),
     h('div.grid-2',
-      card('Kasa', { icon: 'bank', sub: 'Her ay sonunda bankada kalan para', cls: 'span-2', actions: h('a.link', { href: '#/nakit' }, 'Ayrıntı', icon('chevron')) },
-        lineChart({ series: [{ name: 'Ay sonu kasa', color: C.line, values: cash.closing, area: true }], negative: true, height: 280,
-          markers: neg != null ? [{ index: neg, label: `${MONTHS[neg]}: eksiye düşer` }] : [],
-          extraRows: (m) => [{ sep: true }, { name: 'Tahsilat', value: fmt.eur(cash.collections[m]) }, { name: 'Ödemeler', value: fmt.eur(-(cash.operatingPay[m] + cash.stripe[m] + cash.commissions[m] + cash.taxPayments[m])) }] })),
       card('Gelir ve gider', { icon: 'scale', sub: 'Aylık, vergi öncesi', actions: legend([{ name: 'Gelir', color: C.revenue }, { name: 'Gider', color: C.cost }, { name: 'Kâr / zarar', color: C.net }]) },
         barChart({ series: [{ name: 'Gelir', color: C.revenue, values: M.revenue }, { name: 'Gider', color: C.cost, values: cost }],
           line: { name: 'Kâr / zarar', color: C.net, values: r.pnl.pretax }, height: 260 })),
@@ -131,7 +135,6 @@ export function overview(ctx) {
           h('ul.donut-legend', groups.map((g) => h('li', h('a', { href: '#/giderler/' + g.id }, h('i', { style: { background: g.color } }), h('span', g.name), h('b', fmt.eur(g.value)),
             h('em', fmt.pct(g.value / (sum(groups.map((x) => x.value)) || 1))))))))),
     ),
-    h('div#senaryo', scenarioCard(plan, r, neg)),
     card('Ay ay özet', { icon: 'calendar', sub: 'Bir sayıya tıklayıp ayrıntısına ilgili sayfadan bakabilirsin' },
       monthTable('ov', [
         { label: 'Yeni üye', values: M.newSubs, format: fmt.count, negRed: false },

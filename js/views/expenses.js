@@ -7,7 +7,7 @@ import { page, monthTable, note, sum, editable, monthOptions } from './common.js
 
 const open = new Set();
 const filter = { est: false };
-const PAY = [{ value: 'monthly', label: 'Her ay' }, { value: 'quarterly', label: '3 ayda bir' }, { value: 'annual', label: 'Yılda bir' }];
+const PAY = [{ value: 'monthly', label: 'Her ay, 12 eşit' }, { value: 'quarterly', label: '3 ayda bir' }, { value: 'annual', label: 'Yılda bir, tek ödeme' }];
 const VAT = [{ value: '', label: 'KDV yok' }, { value: 'de', label: 'Almanya KDV' }, { value: 'tr', label: 'Türkiye KDV' }];
 
 function itemCard(g, gi, it, ri) {
@@ -26,21 +26,21 @@ function itemCard(g, gi, it, ri) {
       h('div.item-tags', it.estimate ? badge('Teyit bekliyor', 'warn') : null, vatLabel ? badge(vatLabel, 'info') : null,
         it.advance ? badge(`Avans ${fmt.eur(store.state.result.expenses.rentAdvance)} düşülür`, '') : null, dynamic ? badge('Dinamik hesap', 'info') : null)),
     h('div.item-amount',
-      h('label.lbl', 'Yıllık tutar'),
+      h('label.lbl', 'Yıllık toplam'),
       h('div.amount-row',
-        numField({ value: it.annual, kind: it.currency === 'TRY' ? 'tl' : 'eur', key: `ia:${it.id}`, disabled: !can || dynamic, min: 0, label: `${it.name} yıllık tutar`,
+        numField({ value: it.annual, kind: 'num', key: `ia:${it.id}`, disabled: !can || dynamic, min: 0, label: `${it.name} yıllık tutar`,
           onCommit: (v) => store.set([...base, 'annual'], v, what(`yıllık ${it.currency === 'TRY' ? fmt.tl(v) : fmt.eur(v)}`)) }),
         select({ value: it.currency, key: `ic:${it.id}`, disabled: !can, label: 'Para birimi', cls: 'sel-cur',
-          options: [{ value: 'EUR', label: '€' }, { value: 'TRY', label: '₺' }], onChange: (v) => store.set([...base, 'currency'], v, what(`para birimi ${v === 'TRY' ? 'TL' : 'avro'}`)) })),
+          options: [{ value: 'EUR', label: '€ EUR' }, { value: 'TRY', label: '₺ TL' }], onChange: (v) => store.set([...base, 'currency'], v, what(`para birimi ${v === 'TRY' ? 'TL' : 'avro'}`)) })),
       h('span.sub', it.currency === 'TRY' ? `${fmt.eur(ri.annualEur)} • ayda ${fmt.eur(perMonth)}` : `ayda ${fmt.eur(perMonth)}`)),
     h('div.item-pay',
-      h('label.lbl', 'Ödeme'),
+      h('label.lbl', 'Ödeme sıklığı'),
       h('div.amount-row',
         select({ value: pay.type, key: `ip:${it.id}`, disabled: !can, label: 'Ödeme sıklığı', options: PAY,
           onChange: (v) => store.set([...base, 'pay'], { type: v, month: pay.month || 1 }, what(`ödeme ${PAY.find((p) => p.value === v).label.toLowerCase()}`)) }),
         pay.type !== 'monthly' ? select({ value: pay.month || 1, key: `im:${it.id}`, disabled: !can, label: pay.type === 'quarterly' ? 'İlk ödeme ayı' : 'Ödeme ayı', options: monthOptions,
           onChange: (v) => store.set([...base, 'pay'], { type: pay.type, month: Number(v) }, what(`ödeme ayı ${MONTHS[v - 1]}`)) }) : null),
-      pay.type !== 'monthly' ? h('span.sub', pay.type === 'quarterly' ? 'Üç ayda bir, yıllığın dörtte biri' : 'Tek seferde') : null),
+      pay.type === 'quarterly' ? h('span.sub', 'Her seferinde yıllığın dörtte biri') : null),
     h('div.item-actions',
       h('button.icon-btn', { type: 'button', 'aria-expanded': isOpen ? 'true' : 'false', title: 'Aylık ayrıntı', 'aria-label': 'Aylık ayrıntı',
         onclick: () => { if (isOpen) open.delete(it.id); else open.add(it.id); rerender(); } }, icon('down', isOpen ? 'flip' : ''))));
@@ -109,7 +109,7 @@ function groupView(gi) {
             `${g.short || g.name}: yeni kalem eklendi`);
           setTimeout(() => { const el = document.querySelector(`[data-k="in:${id}"]`); if (el) { el.focus(); el.select(); } }, 60);
         } }, icon('add'), 'Kalem ekle') : null),
-      h('div.items-head', { 'aria-hidden': 'true' }, h('span', 'Kalem'), h('span', 'Yıllık tutar'), h('span', 'Ödeme'), h('span')),
+      h('div.items-head', { 'aria-hidden': 'true' }, h('span', 'Kalem'), h('span', 'Yıllık toplam'), h('span', 'Ödeme sıklığı'), h('span')),
       g.items.map((it, k) => (!onlyEst || it.estimate ? itemCard(g, gi, it, rg.items[k]) : null))));
 }
 

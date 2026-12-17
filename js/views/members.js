@@ -99,6 +99,17 @@ function impact(wide) {
         onCommit: (v) => store.set(['collection', m], v, `${MONTHS[m]} tahsilat oranı: ${v == null ? 'varsayılan' : fmt.pct(v)}`) })));
 }
 
+/* phones: the month's two key results stay pinned to the bottom while you type */
+function dock() {
+  const { result: r } = store.state;
+  const m = ui.month, close = r.cash.closing[m];
+  return h('button.imp-dock', { type: 'button', 'aria-label': `${MONTHS[m]} ayının sonucuna git`,
+    onclick: () => document.querySelector('.members-grid .impact')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) },
+    h('span', h('em', `${MONTHS[m]} tahsilatı`), h('b', fmt.eur(r.members.revenue[m]))),
+    h('span', h('em', 'Ay sonu kasa'), h('b', { class: close < 0 ? 'bad' : 'good' }, fmt.eur(close))),
+    icon('chevron'));
+}
+
 function payStart() {
   const m = ui.month;
   return h('p.pay-start', icon('info'), m < 11
@@ -109,11 +120,15 @@ function payStart() {
 function rail() {
   const { result: r } = store.state;
   const M = r.members;
-  return h('div.rail', { role: 'tablist', 'aria-label': 'Ay seç', 'data-scroll': 'rail' }, MONTHS_SHORT.map((mm, i) =>
+  const el = h('div.rail', { role: 'tablist', 'aria-label': 'Ay seç', 'data-scroll': 'rail' }, MONTHS_SHORT.map((mm, i) =>
     h('button.rail-m', { type: 'button', role: 'tab', 'aria-selected': i === ui.month ? 'true' : 'false', class: [i === ui.month ? 'on' : '', M.invalid[i] ? 'bad' : ''].join(' '),
       onclick: () => { ui.month = i; rerender(); } },
       h('span.rail-name', mm), h('b', '+' + fmt.count(M.newSubs[i] + M.sources.reduce((a, s) => a + (s.invalid[i] ? 0 : s.active.packageDoctor[i] - (i ? s.active.packageDoctor[i - 1] : 0)), 0))),
       h('em', fmt.count(M.activeSubs[i] + M.activePkgDoctors[i]) + ' aktif'))));
+  const update = () => el.classList.toggle('more', el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+  el.addEventListener('scroll', update, { passive: true });
+  new ResizeObserver(update).observe(el);
+  return el;
 }
 
 function table() {
@@ -157,7 +172,7 @@ export function members(ctx) {
     h('div.rail-block', rail(), payStart()),
     ui.view === 'table' ? table()
       : wide() ? [impact(true), matrix()]
-        : h('div.members-grid', h('div.src-cards', plan.sources.map((_, i) => sourceCard(i))), impact(false)),
+        : [h('div.members-grid', h('div.src-cards', plan.sources.map((_, i) => sourceCard(i))), impact(false)), dock()],
     card('Kaynağa göre tahsilat', { icon: 'trend', sub: 'Ödeme, katılımdan sonraki ay başlar', actions: legend(series) },
       barChart({ series, stacked: true, height: 250, totalLabel: 'Toplam tahsilat' })),
     card('Fiyatlar', { icon: 'cash', sub: 'Aylık abonelik ücretleri. Değiştirmek için Ayarlar sayfası.', actions: h('a.link', { href: '#/ayarlar' }, 'Ayarlar', icon('chevron')) },
