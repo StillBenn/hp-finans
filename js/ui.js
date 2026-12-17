@@ -1,5 +1,5 @@
 /* Small DOM toolkit: element builder, filled icons, toasts, dialogs and the editable fields. */
-import * as fmt from './fmt.js?v=9';
+import * as fmt from './fmt.js?v=13';
 
 export function h(tag, attrs, ...kids) {
   // 'tag.class.class#id'
@@ -29,56 +29,64 @@ function append(el, kids) {
 export const svgNS = 'http://www.w3.org/2000/svg';
 export function s(tag, attrs = {}, ...kids) {
   const el = document.createElementNS(svgNS, tag);
-  for (const [k, v] of Object.entries(attrs)) if (v != null && v !== false) el.setAttribute(k, v);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    // styles go through CSSOM: the page's CSP forbids style attributes
+    if (k === 'style') { for (const decl of String(v).split(';')) { const i = decl.indexOf(':'); if (i > 0) el.style.setProperty(decl.slice(0, i).trim(), decl.slice(i + 1).trim()); } }
+    else el.setAttribute(k, v);
+  }
   for (const k of kids.flat()) if (k != null) el.append(k instanceof Node ? k : document.createTextNode(String(k)));
   return el;
 }
 
-/* filled icons (Material, 24 px grid) */
+/* Filled icons in the Healthperia panel style: solid bodies, details cut out with evenodd, 24 px grid. */
 const P = {
-  dashboard: 'M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z',
-  doctor: 'M20 6h-4V4c0-1.1-.9-2-2-2h-4c-1.1 0-2 .9-2 2v2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zM10 4h4v2h-4V4zm6 11h-3v3h-2v-3H8v-2h3v-3h2v3h3v2z',
-  receipt: 'M18 17H6v-2h12v2zm0-4H6v-2h12v2zm0-4H6V7h12v2zM3 22l1.5-1.5L6 22l1.5-1.5L9 22l1.5-1.5L12 22l1.5-1.5L15 22l1.5-1.5L18 22l1.5-1.5L21 22V2l-1.5 1.5L18 2l-1.5 1.5L15 2l-1.5 1.5L12 2l-1.5 1.5L9 2 7.5 3.5 6 2 4.5 3.5 3 2v20z',
-  bank: 'M4 10v7h3v-7H4zm6 0v7h3v-7h-3zM2 22h19v-3H2v3zm14-12v7h3v-7h-3zm-4.5-9L2 6v2h19V6l-9.5-5z',
-  trend: 'M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z',
-  wallet: 'M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z',
-  cash: 'M19 14V6c0-1.1-.9-2-2-2H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zm-9-1c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm13-6v11c0 1.1-.9 2-2 2H4v-2h17V7h2z',
-  scale: 'M3.5 18.49l6-6.01 4 4L22 6.92l-1.41-1.41-7.09 7.97-4-4L2 16.99z',
-  percent: 'M7.5 11C9.43 11 11 9.43 11 7.5S9.43 4 7.5 4 4 5.57 4 7.5 5.57 11 7.5 11zm9 9c1.93 0 3.5-1.57 3.5-3.5S18.43 13 16.5 13 13 14.57 13 16.5s1.57 3.5 3.5 3.5zM5.41 20L4 18.59 18.59 4 20 5.41 5.41 20z',
-  tune: 'M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z',
-  verified: 'M23 12l-2.44-2.79.34-3.69-3.61-.82-1.89-3.2L12 2.96 8.6 1.5 6.71 4.69 3.1 5.5l.34 3.7L1 12l2.44 2.79-.34 3.7 3.61.82L8.6 22.5l3.4-1.47 3.4 1.46 1.89-3.19 3.61-.82-.34-3.69L23 12zm-12.91 4.72l-3.8-3.81 1.48-1.48 2.32 2.33 5.85-5.87 1.48 1.48-7.33 7.35z',
-  users: 'M16.5 12c1.38 0 2.49-1.12 2.49-2.5S17.88 7 16.5 7C15.12 7 14 8.12 14 9.5s1.12 2.5 2.5 2.5zM9 11c1.66 0 2.99-1.34 2.99-3S10.66 5 9 5C7.34 5 6 6.34 6 8s1.34 3 3 3zm7.5 3c-1.83 0-5.5.92-5.5 2.75V19h11v-2.25c0-1.83-3.67-2.75-5.5-2.75zM9 13c-2.33 0-7 1.17-7 3.5V19h7v-2.25c0-.85.33-2.34 2.37-3.47C10.5 13.1 9.66 13 9 13z',
-  history: 'M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z',
-  logout: 'M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z',
-  add: 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
-  remove: 'M19 13H5v-2h14v2z',
-  delete: 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z',
-  check: 'M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
-  close: 'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
-  warning: 'M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z',
-  info: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z',
-  undo: 'M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z',
-  ok: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z',
-  menu: 'M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z',
-  lock: 'M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z',
-  mail: 'M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z',
-  eye: 'M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z',
-  chevron: 'M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z',
-  down: 'M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z',
-  edit: 'M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z',
-  calendar: 'M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z',
-  sync: 'M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z',
-  grid: 'M3 3v18h18V3H3zm8 16H5v-6h6v6zm0-8H5V5h6v6zm8 8h-6v-6h6v6zm0-8h-6V5h6v6z',
-  cards: 'M4 11h5V5H4v6zm0 7h5v-6H4v6zm6 0h5v-6h-5v6zm6 0h5v-6h-5v6zm-6-7h5V5h-5v6zm6-6v6h5V5h-5z',
-  shield: 'M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z',
-  person: 'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
-  bolt: 'M7 2v11h3v9l7-12h-4l4-8z',
-  download: 'M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z',
-  flag: 'M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z',
-  target: 'M12 2C6.49 2 2 6.49 2 12s4.49 10 10 10 10-4.49 10-10S17.51 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-13c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zm0 8c-1.65 0-3-1.35-3-3s1.35-3 3-3 3 1.35 3 3-1.35 3-3 3z',
+  dashboard: "<rect x=\"3\" y=\"3\" width=\"8\" height=\"8\" rx=\"2.2\"/><rect x=\"13\" y=\"3\" width=\"8\" height=\"8\" rx=\"2.2\"/><rect x=\"3\" y=\"13\" width=\"8\" height=\"8\" rx=\"2.2\"/><rect x=\"13\" y=\"13\" width=\"8\" height=\"8\" rx=\"2.2\"/>",
+  doctor: "<circle cx=\"12\" cy=\"6\" r=\"4\"/><path fill-rule=\"evenodd\" d=\"M19.43 22L4.57 22L4.29 21.97L4.08 21.9L3.85 21.76L3.71 21.62L3.61 21.49L3.47 21.2L3.42 20.9L3.43 16.3L3.46 16.01L3.55 15.56L3.67 15.18L3.81 14.82L4.02 14.43L4.17 14.19L4.42 13.86L4.95 13.32L5.37 12.98L5.9 12.64L6.45 12.34L7.14 12.05L7.51 11.93L7.32 12.74L7.2 13.41L7.11 14.23L7.07 14.99L6.67 15.13L6.5 15.23L6.26 15.39L5.96 15.7L5.74 16.03L5.62 16.32L5.54 16.6L5.51 16.82L5.51 17.59L5.39 17.74L5.33 17.89L5.3 18.03L5.33 18.28L5.39 18.43L5.5 18.57L5.62 18.68L5.82 18.77L5.96 18.79L6.17 18.78L6.35 18.71L6.5 18.6L6.59 18.49L6.66 18.36L6.72 18.14L6.71 17.99L6.67 17.84L6.61 17.71L6.51 17.59L6.51 16.86L6.55 16.68L6.6 16.55L6.76 16.3L6.89 16.17L7.04 16.07L7.33 15.96L7.49 15.93L7.69 15.94L8 16.02L8.15 16.11L8.26 16.19L8.46 16.43L8.57 16.68L8.62 16.91L8.62 17.59L8.54 17.68L8.47 17.81L8.41 18.03L8.43 18.24L8.5 18.43L8.63 18.6L8.83 18.73L9.02 18.79L9.25 18.78L9.46 18.71L9.63 18.57L9.77 18.36L9.83 18.14L9.82 17.99L9.78 17.84L9.72 17.71L9.62 17.59L9.61 16.82L9.58 16.6L9.53 16.38L9.42 16.11L9.3 15.88L9.11 15.63L8.93 15.45L8.74 15.3L8.5 15.16L8.31 15.07L8.07 14.99L8.11 14.21L8.2 13.52L8.35 12.73L8.62 11.65L9.21 11.56L9.71 11.5L12 14.06L14.29 11.5L15.28 11.63L16.09 11.81L16.85 12.05L17.48 12.31L18.09 12.64L18.61 12.97L19.05 13.32L19.54 13.82L19.82 14.19L20.04 14.54L20.18 14.82L20.33 15.19L20.48 15.72L20.54 16.05L20.57 16.55L20.57 20.9L20.56 21.05L20.5 21.26L20.42 21.44L20.28 21.62L20.14 21.76L20 21.85L19.82 21.93L19.71 21.97ZM17.23 19.07L17.23 17.63L18.67 17.63L18.67 16.77L17.23 16.77L17.23 15.32L16.37 15.32L16.37 16.77L14.93 16.77L14.93 17.62L16.36 17.63L16.37 19.07Z\"/>",
+  receipt: "<path fill-rule=\"evenodd\" d=\"M6 2.5h12A1.5 1.5 0 0 1 19.5 4v17l-2.5-1.6-2.5 1.6-2.5-1.6-2.5 1.6-2.5-1.6L4.5 21V4A1.5 1.5 0 0 1 6 2.5zM8.2 7a.9.9 0 0 0 0 1.8h7.6a.9.9 0 0 0 0-1.8zm0 3.8a.9.9 0 0 0 0 1.8h7.6a.9.9 0 0 0 0-1.8zm0 3.8a.9.9 0 0 0 0 1.8h4.2a.9.9 0 0 0 0-1.8z\"/>",
+  bank: "<path d=\"M11.4 2.2a1.3 1.3 0 0 1 1.2 0l8.2 4.3c.9.5.6 1.9-.5 1.9H3.7c-1.1 0-1.4-1.4-.5-1.9z\"/><rect x=\"4.6\" y=\"9.8\" width=\"2.8\" height=\"7.4\" rx=\"1\"/><rect x=\"10.6\" y=\"9.8\" width=\"2.8\" height=\"7.4\" rx=\"1\"/><rect x=\"16.6\" y=\"9.8\" width=\"2.8\" height=\"7.4\" rx=\"1\"/><rect x=\"2.8\" y=\"18.6\" width=\"18.4\" height=\"2.8\" rx=\"1.2\"/>",
+  trend: "<rect x=\"3\" y=\"13\" width=\"4.4\" height=\"8\" rx=\"1.5\"/><rect x=\"9.8\" y=\"8.6\" width=\"4.4\" height=\"12.4\" rx=\"1.5\"/><rect x=\"16.6\" y=\"3.6\" width=\"4.4\" height=\"17.4\" rx=\"1.5\"/>",
+  scale: "<rect x=\"11\" y=\"2.6\" width=\"2\" height=\"16.4\" rx=\"1\"/><rect x=\"6\" y=\"18.8\" width=\"12\" height=\"2.6\" rx=\"1.3\"/><rect x=\"3.4\" y=\"5.4\" width=\"17.2\" height=\"2\" rx=\"1\"/><path d=\"M5 7.6l3 5.6H2zM1.8 14h6.4a3.2 3.2 0 0 1-6.4 0zM19 7.6l3 5.6h-6zM15.8 14h6.4a3.2 3.2 0 0 1-6.4 0z\"/>",
+  target: "<path fill-rule=\"evenodd\" d=\"M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19zm0 3.3a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4z\"/><circle cx=\"12\" cy=\"12\" r=\"3.1\"/>",
+  percent: "<path fill-rule=\"evenodd\" d=\"M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19zM16.44 7.84 7.84 16.44 6.56 15.16 15.16 6.56zM10.6 9a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0zM16.6 15a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0z\"/>",
+  wallet: "<path d=\"M5.4 6.4 15.7 3.2a1.2 1.2 0 0 1 1.55 1.15V6.4z\"/><path fill-rule=\"evenodd\" d=\"M5.5 7.6h13A2.5 2.5 0 0 1 21 10.1v8.4a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18.5v-8.4a2.5 2.5 0 0 1 2.5-2.5zm11 4.6a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2z\"/>",
+  cash: "<path fill-rule=\"evenodd\" d=\"M4.5 6h15A2.5 2.5 0 0 1 22 8.5v7a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 15.5v-7A2.5 2.5 0 0 1 4.5 6zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z\"/>",
+  tune: "<path fill-rule=\"evenodd\" d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 0 1-4 0v-.1A1.7 1.7 0 0 0 7 19.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1A1.7 1.7 0 0 0 4.7 8a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4.6a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z\"/>",
+  verified: "<path fill-rule=\"evenodd\" d=\"M12 1.8l8.2 3.6v6.1c0 5.2-3.5 9.4-8.2 10.7-4.7-1.3-8.2-5.5-8.2-10.7V5.4zM15.3 8.6l-4.4 4.4-2.2-2.2-1.4 1.4 3.6 3.6 5.8-5.8z\"/>",
+  users: "<circle cx=\"9\" cy=\"7.6\" r=\"3.8\"/><path d=\"M1.8 19.8c0-3.7 3.2-6 7.2-6s7.2 2.3 7.2 6c0 .7-.5 1.2-1.2 1.2H3c-.7 0-1.2-.5-1.2-1.2z\"/><circle cx=\"16.8\" cy=\"8.2\" r=\"3.1\"/><path d=\"M14.6 13.6c.7-.2 1.4-.3 2.2-.3 3.3 0 5.9 2 5.9 5.3 0 .7-.5 1.3-1.2 1.3h-3.9c.1-.3.2-.7.2-1.1 0-2.2-1.2-4-3.2-5.2z\"/>",
+  person: "<circle cx=\"12\" cy=\"6.6\" r=\"4\"/><path d=\"M9.71 12.11h4.58c3.31.27 6.28 2.06 6.28 5.12v2.83c0 .64-.5 1.14-1.14 1.14H4.57c-.64 0-1.14-.5-1.14-1.14v-2.83c0-3.06 2.97-4.85 6.28-5.12z\"/>",
+  logout: "<path d=\"M5.5 3H12a1 1 0 0 1 0 2H6v14h6a1 1 0 0 1 0 2H5.5A1.5 1.5 0 0 1 4 19.5v-15A1.5 1.5 0 0 1 5.5 3z\"/><path d=\"M15.3 7.3a1 1 0 0 1 1.4 0l4 4a1 1 0 0 1 0 1.4l-4 4a1 1 0 0 1-1.4-1.4l2.3-2.3H10a1 1 0 0 1 0-2h7.6l-2.3-2.3a1 1 0 0 1 0-1.4z\"/>",
+  add: "<rect x=\"11\" y=\"4.5\" width=\"2\" height=\"15\" rx=\"1\"/><rect x=\"4.5\" y=\"11\" width=\"15\" height=\"2\" rx=\"1\"/>",
+  remove: "<rect x=\"4.5\" y=\"11\" width=\"15\" height=\"2\" rx=\"1\"/>",
+  delete: "<path d=\"M9.5 2.5h5a1 1 0 0 1 1 1v1H19a1 1 0 0 1 0 2H5a1 1 0 0 1 0-2h3.5v-1a1 1 0 0 1 1-1z\"/><path fill-rule=\"evenodd\" d=\"M6 8h12l-.8 11.2A2 2 0 0 1 15.2 21H8.8a2 2 0 0 1-2-1.8zm4 2.8a.8.8 0 0 0-.8.8v5.6a.8.8 0 0 0 1.6 0v-5.6a.8.8 0 0 0-.8-.8zm4 0a.8.8 0 0 0-.8.8v5.6a.8.8 0 0 0 1.6 0v-5.6a.8.8 0 0 0-.8-.8z\"/>",
+  check: "<path d=\"M19.7 6.3a1 1 0 0 1 0 1.4l-10 10a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4l3.3 3.3 9.3-9.3a1 1 0 0 1 1.4 0z\"/>",
+  close: "<path d=\"M6.3 6.3a1 1 0 0 1 1.4 0l4.3 4.3 4.3-4.3a1 1 0 1 1 1.4 1.4L13.4 12l4.3 4.3a1 1 0 0 1-1.4 1.4L12 13.4l-4.3 4.3a1 1 0 0 1-1.4-1.4l4.3-4.3-4.3-4.3a1 1 0 0 1 0-1.4z\"/>",
+  warning: "<path fill-rule=\"evenodd\" d=\"M10.3 3.4a2 2 0 0 1 3.4 0l8 13.8a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3zM12 8.3a1 1 0 0 0-1 1v4.4a1 1 0 0 0 2 0V9.3a1 1 0 0 0-1-1zm0 7.5a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3z\"/>",
+  info: "<path fill-rule=\"evenodd\" d=\"M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19zm0 8.2a1 1 0 0 0-1 1v4.6a1 1 0 0 0 2 0v-4.6a1 1 0 0 0-1-1zm0-3.7a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z\"/>",
+  undo: "<path d=\"M9.3 4.3a1 1 0 0 1 0 1.4L7.4 7.6H14a6.5 6.5 0 0 1 0 13H9a1 1 0 0 1 0-2h5a4.5 4.5 0 0 0 0-9H7.4l1.9 1.9a1 1 0 1 1-1.4 1.4L4.3 9.3a1 1 0 0 1 0-1.4l3.6-3.6a1 1 0 0 1 1.4 0z\"/>",
+  ok: "<path fill-rule=\"evenodd\" d=\"M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19zm4.7 6.1a1 1 0 0 0-1.4.1l-4.4 5.2-2.2-2.2a1 1 0 0 0-1.4 1.4l3 3a1 1 0 0 0 1.47-.06l5.1-6.04a1 1 0 0 0-.17-1.4z\"/>",
+  menu: "<rect x=\"3\" y=\"5\" width=\"18\" height=\"2.2\" rx=\"1.1\"/><rect x=\"3\" y=\"10.9\" width=\"18\" height=\"2.2\" rx=\"1.1\"/><rect x=\"3\" y=\"16.8\" width=\"18\" height=\"2.2\" rx=\"1.1\"/>",
+  lock: "<path fill-rule=\"evenodd\" d=\"M12 2a5 5 0 0 1 5 5v2.2h.5a2.5 2.5 0 0 1 2.5 2.5v7.8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 19.5v-7.8a2.5 2.5 0 0 1 2.5-2.5H7V7a5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3v2.2h6V7a3 3 0 0 0-3-3zm0 9.3a1.6 1.6 0 0 0-.9 2.92V18h1.8v-1.78A1.6 1.6 0 0 0 12 13.3z\"/>",
+  mail: "<path fill-rule=\"evenodd\" d=\"M5 4.5h14A2.5 2.5 0 0 1 21.5 7v10a2.5 2.5 0 0 1-2.5 2.5H5A2.5 2.5 0 0 1 2.5 17V7A2.5 2.5 0 0 1 5 4.5zm.9 3.1a.9.9 0 0 0-.5 1.65l6.1 3.9a.9.9 0 0 0 1 0l6.1-3.9a.9.9 0 0 0-1-1.5L12 11.4 6.4 7.75a.9.9 0 0 0-.5-.15z\"/>",
+  eye: "<path fill-rule=\"evenodd\" d=\"M12 5c4.6 0 8.3 3 9.8 6.4a1.5 1.5 0 0 1 0 1.2C20.3 16 16.6 19 12 19s-8.3-3-9.8-6.4a1.5 1.5 0 0 1 0-1.2C3.7 8 7.4 5 12 5zm0 3.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z\"/><circle cx=\"12\" cy=\"12\" r=\"1.7\"/>",
+  chevron: "<path d=\"M9.3 6.3a1 1 0 0 1 1.4 0l5 5a1 1 0 0 1 0 1.4l-5 5a1 1 0 0 1-1.4-1.4l4.3-4.3-4.3-4.3a1 1 0 0 1 0-1.4z\"/>",
+  down: "<path d=\"M6.3 9.3a1 1 0 0 1 1.4 0l4.3 4.3 4.3-4.3a1 1 0 1 1 1.4 1.4l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 0 1 0-1.4z\"/>",
+  edit: "<path d=\"M16.6 3.2a2.3 2.3 0 0 1 3.2 3.2L8.2 18l-4.6 1.6a.6.6 0 0 1-.76-.76L4.4 14.4z\"/><rect x=\"12.5\" y=\"18.6\" width=\"9\" height=\"2\" rx=\"1\"/>",
+  calendar: "<rect x=\"6.5\" y=\"2.4\" width=\"2\" height=\"4.6\" rx=\"1\"/><rect x=\"15.5\" y=\"2.4\" width=\"2\" height=\"4.6\" rx=\"1\"/><path d=\"M6 4.6h12a3 3 0 0 1 3 3v1.2H3V7.6a3 3 0 0 1 3-3z\"/><path fill-rule=\"evenodd\" d=\"M3 10.6h18V18a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zm4 2.6v2.6h2.6v-2.6zm3.7 0v2.6h2.6v-2.6z\"/>",
+  sync: "<path d=\"M12 4a8 8 0 0 1 7.4 5H17a1 1 0 0 0 0 2h4a1 1 0 0 0 1-1V6a1 1 0 0 0-2 0v1.3A10 10 0 0 0 2.1 10.9a1 1 0 0 0 2 .2A8 8 0 0 1 12 4z\"/><path d=\"M20.9 12.9a1 1 0 0 0-1.1.9A8 8 0 0 1 4.6 15H7a1 1 0 0 0 0-2H3a1 1 0 0 0-1 1v4a1 1 0 0 0 2 0v-1.3a10 10 0 0 0 17.9-3.6 1 1 0 0 0-1-1.2z\"/>",
+  grid: "<rect x=\"3\" y=\"3.5\" width=\"18\" height=\"4.6\" rx=\"1.6\"/><rect x=\"3\" y=\"9.8\" width=\"8\" height=\"4.6\" rx=\"1.4\"/><rect x=\"13\" y=\"9.8\" width=\"8\" height=\"4.6\" rx=\"1.4\"/><rect x=\"3\" y=\"16.1\" width=\"8\" height=\"4.6\" rx=\"1.4\"/><rect x=\"13\" y=\"16.1\" width=\"8\" height=\"4.6\" rx=\"1.4\"/>",
+  cards: "<rect x=\"3\" y=\"3.5\" width=\"18\" height=\"7.6\" rx=\"2.2\"/><rect x=\"3\" y=\"12.9\" width=\"18\" height=\"7.6\" rx=\"2.2\"/>",
+  shield: "<path fill-rule=\"evenodd\" d=\"M12 1.8l8.2 3.6v6.1c0 5.2-3.5 9.4-8.2 10.7-4.7-1.3-8.2-5.5-8.2-10.7V5.4zM15.3 8.6l-4.4 4.4-2.2-2.2-1.4 1.4 3.6 3.6 5.8-5.8z\"/>",
+  bolt: "<path d=\"M13.2 2.3a.6.6 0 0 1 1.05.5L13 10h5.4a.6.6 0 0 1 .47.97l-8.1 10.7a.6.6 0 0 1-1.06-.5L11 14H5.6a.6.6 0 0 1-.47-.97z\"/>",
+  download: "<path d=\"M12 3a1 1 0 0 1 1 1v8.6l2.8-2.8a1 1 0 1 1 1.4 1.4l-4.5 4.5a1 1 0 0 1-1.4 0l-4.5-4.5a1 1 0 0 1 1.4-1.4l2.8 2.8V4a1 1 0 0 1 1-1z\"/><rect x=\"4\" y=\"18\" width=\"16\" height=\"2.6\" rx=\"1.3\"/>",
+  flag: "<rect x=\"4\" y=\"3\" width=\"2\" height=\"19\" rx=\"1\"/><path d=\"M7 4h11.4a.8.8 0 0 1 .65 1.27L16.4 9l2.65 3.73A.8.8 0 0 1 18.4 14H7z\"/>",
+  clock: "<path fill-rule=\"evenodd\" d=\"M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19zM11 6.8v5.6l3.6 3.6 1.4-1.4-3-3V6.8z\"/>",
+  magic: "<path d=\"M5.2 15.4 15.4 5.2a1.6 1.6 0 0 1 2.3 0l1.1 1.1a1.6 1.6 0 0 1 0 2.3L8.6 18.8a1.6 1.6 0 0 1-2.3 0l-1.1-1.1a1.6 1.6 0 0 1 0-2.3z\"/><path d=\"M6.5 2.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8L4 5l1.8-.7zM19 13.5l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6zM11.5 2l.45 1.15 1.15.45-1.15.45-.45 1.15-.45-1.15-1.15-.45 1.15-.45z\"/>",
 };
 export function icon(name, cls = '') {
-  return s('svg', { viewBox: '0 0 24 24', class: 'ic ' + cls, 'aria-hidden': 'true', focusable: 'false' }, s('path', { d: P[name] || P.info }));
+  const el = s('svg', { viewBox: '0 0 24 24', fill: 'currentColor', class: 'ic ' + cls, 'aria-hidden': 'true', focusable: 'false' });
+  el.innerHTML = P[name] || P.info;
+  return el;
 }
 
 /* ---------- toasts ---------- */
@@ -200,18 +208,30 @@ export function segmented(options, value, onChange, { key, small } = {}) {
       o.badge != null ? h('em', o.badge) : null)));
 }
 
+/* fold: a key; the card starts closed and only its header shows, so long tables don't crowd the page */
+const openFolds = new Set();
 export function card(title, opts = {}, ...body) {
-  const { sub, actions, cls, icon: ic } = opts;
-  return h('section.card', { class: cls || '' },
+  const { sub, actions, cls, icon: ic, fold } = opts;
+  const open = !fold || openFolds.has(fold);
+  const sec = h('section.card', { class: [cls || '', fold ? 'fold' : '', fold && !open ? 'closed' : ''].join(' ').trim() });
+  const toggle = fold ? h('button.btn.btn-ghost.btn-sm.fold-btn', { type: 'button', 'aria-expanded': open ? 'true' : 'false', onclick: () => {
+    if (openFolds.has(fold)) openFolds.delete(fold); else openFolds.add(fold);
+    const nx = card(title, opts, ...body); sec.replaceWith(nx);
+  } }, open ? 'Gizle' : 'Göster', icon('down', open ? 'flip' : '')) : null;
+  sec.append(
     title ? h('header.card-head', h('div.card-title', ic ? h('span.card-ic', icon(ic)) : null, h('div', h('h2', title), sub ? h('p', sub) : null)),
-      actions ? h('div.card-actions', actions) : null) : null,
-    body);
+      actions || toggle ? h('div.card-actions', actions, toggle) : null) : null);
+  if (open) for (const b of body.flat(Infinity)) if (b != null && b !== false) sec.append(b);
+  return sec;
 }
 
 export function badge(text, kind = '') { return h('span.badge', { class: kind ? 'badge-' + kind : '' }, text); }
 
+/* money values colour themselves by sign unless a tone is given ('none' = stay neutral) */
+const autoTone = (v) => (typeof v !== 'string' || !/€$/.test(v) ? '' : v.startsWith('−') ? 'neg' : /^0( €)?$/.test(v) ? '' : 'pos');
 export function kpi({ label, value, sub, tone, icon: ic, spark, hint }) {
-  return h('div.kpi', { class: tone ? 'tone-' + tone : '', title: hint || null },
+  const t = tone === 'none' ? '' : tone || autoTone(value);
+  return h('div.kpi', { class: t ? 'tone-' + t : '', title: hint || null },
     h('div.kpi-top', h('span.kpi-label', label), ic ? h('span.kpi-ic', icon(ic)) : null),
     h('div.kpi-value', value),
     sub ? h('div.kpi-sub', sub) : null,

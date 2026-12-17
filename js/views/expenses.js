@@ -1,9 +1,9 @@
-import { h, icon, card, kpi, numField, textField, select, toggle, segmented, confirmBox, badge } from '../ui.js?v=9';
-import * as fmt from '../fmt.js?v=9';
-import * as store from '../store.js?v=9';
-import { MONTHS } from '../model.js?v=9';
-import { barChart, donut, legend, PALETTE } from '../charts.js?v=9';
-import { page, monthTable, note, sum, editable, monthOptions } from './common.js?v=9';
+import { h, icon, card, kpi, numField, textField, select, toggle, segmented, confirmBox, badge } from '../ui.js?v=13';
+import * as fmt from '../fmt.js?v=13';
+import * as store from '../store.js?v=13';
+import { MONTHS } from '../model.js?v=13';
+import { barChart, donut, legend, PALETTE } from '../charts.js?v=13';
+import { page, monthTable, note, sum, editable, monthOptions } from './common.js?v=13';
 
 const open = new Set();
 const filter = { est: false };
@@ -79,7 +79,7 @@ function itemCard(g, gi, it, ri) {
             } } },
         { label: 'Ödenen nakit', values: ri.cash },
         it.vat ? { label: 'Ödenen KDV', values: ri.vatCash } : null,
-      ]));
+      ], { neutral: true }));
   }
   return h('article.item', { class: isOpen ? 'open' : '' }, head, detail);
 }
@@ -93,8 +93,8 @@ function groupView(gi) {
   const onlyEst = filter.est && ests > 0;
   return h('div.stack',
     h('div.kpis.kpis-sm',
-      kpi({ label: 'Yıllık gider', value: fmt.eur(sum(rg.period)), sub: `Ayda ortalama ${fmt.eur(sum(rg.period) / 12)}` }),
-      kpi({ label: 'Ödenen KDV', value: fmt.eur(sum(rg.vatCash)), sub: 'Nakitten çıkan' }),
+      kpi({ label: 'Yıllık gider', value: fmt.eur(sum(rg.period)), sub: `Ayda ortalama ${fmt.eur(sum(rg.period) / 12)}`, tone: 'none' }),
+      kpi({ label: 'Ödenen KDV', value: fmt.eur(sum(rg.vatCash)), sub: 'Nakitten çıkan', tone: 'none' }),
       kpi({ label: 'Kalem', value: fmt.count(g.items.length), sub: ests ? `${ests} tanesi teyit bekliyor` : 'Hepsi teyitli' }),
       kpi({ label: 'En yüksek ödeme ayı', value: flat ? 'Her ay eşit' : MONTHS[rg.cash.indexOf(Math.max(...rg.cash))], sub: `${fmt.eur(Math.max(...rg.cash))}${flat ? ' / ay' : ''}` })),
     card(`${g.name} • aylık ödeme`, { icon: 'calendar', sub: 'Bankadan çıkan nakit, KDV dahil' },
@@ -122,13 +122,13 @@ function summaryView() {
   const series = G.map((g, i) => ({ name: g.short || g.name, color: PALETTE[i % PALETTE.length], values: g.period }));
   const items = G.map((g, i) => ({ name: g.short || g.name, value: sum(g.period), color: PALETTE[i % PALETTE.length] }));
   const top = G.flatMap((g, gi) => g.items.map((it) => ({ ...it, group: g.short || g.name, gid: plan.groups[gi].id, total: sum(it.period) })))
-    .sort((a, b) => b.total - a.total).slice(0, 8);
+    .sort((a, b) => b.total - a.total).slice(0, 6);
   const can = editable();
   return h('div.stack',
     h('div.kpis.kpis-sm',
-      kpi({ label: 'Net bütçe', value: fmt.eur(r.year.netBudget), sub: `Rezerv ${fmt.eur(plan.reserve.annual)} dahil, KDV hariç` }),
-      kpi({ label: 'Bilinen KDV', value: fmt.eur(r.year.knownVat) }),
-      kpi({ label: 'Brüt bütçe', value: fmt.eur(r.year.grossBudget), sub: `Ayda ${fmt.eur(r.year.grossBudget / 12)}` }),
+      kpi({ label: 'Net bütçe', value: fmt.eur(r.year.netBudget), sub: `Rezerv ${fmt.eur(plan.reserve.annual)} dahil, KDV hariç`, tone: 'none' }),
+      kpi({ label: 'Bilinen KDV', value: fmt.eur(r.year.knownVat), tone: 'none' }),
+      kpi({ label: 'Brüt bütçe', value: fmt.eur(r.year.grossBudget), sub: `Ayda ${fmt.eur(r.year.grossBudget / 12)}`, tone: 'none' }),
       kpi({ label: 'Teyit bekleyen', value: fmt.count(plan.groups.flatMap((g) => g.items).filter((i) => i.estimate).length) + ' kalem', tone: 'warn' })),
     h('div.grid-2',
       card('Aylık gider', { icon: 'receipt', sub: 'Gruplara göre, KDV hariç', cls: 'span-2', actions: legend(series) },
@@ -148,15 +148,15 @@ function summaryView() {
         { label: 'Kalan rezerv', values: r.cash.reserveLeft, total: 'last' },
         { label: 'Amortisman', values: plan.depreciation.map((v) => v || 0),
           edit: { kind: 'eur', min: 0, path: (m) => ['depreciation', m], what: (m, v) => `${MONTHS[m]} amortisman: ${fmt.eur(v)}` } },
-      ])),
-    card('Tüm giderler ay ay', { icon: 'grid', cls: 'quiet' },
+      ], { neutral: true })),
+    card('Tüm giderler ay ay', { icon: 'grid', cls: 'quiet', fold: 'exp-all', sub: 'Gruplar, rezerv ve KDV; 12 ay tek tabloda' },
       monthTable('exp-all', [
         ...G.map((g) => ({ label: g.short || g.name, values: g.period })),
         { label: 'Rezerv', values: r.pnl.reserveMonthly },
         { label: 'Net bütçe', values: r.pnl.netBudget, cls: 'strong' },
         { label: 'Bilinen KDV', values: r.pnl.knownVat },
         { label: 'Brüt bütçe', values: r.pnl.grossBudget, cls: 'strong total' },
-      ])));
+      ], { neutral: true })));
 }
 
 let rerender = () => {};

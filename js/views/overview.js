@@ -1,10 +1,10 @@
-import { h, icon, card, stepper, segmented, select, badge } from '../ui.js?v=9';
-import * as fmt from '../fmt.js?v=9';
-import * as store from '../store.js?v=9';
-import { MONTHS, compute, firstNegative } from '../model.js?v=9';
-import { lineChart, barChart, donut, legend, PALETTE, C } from '../charts.js?v=9';
-import { page, monthTable, note, sum, monthOptions } from './common.js?v=9';
-import { openMembersMonth } from './members.js?v=9';
+import { h, icon, card, stepper, segmented, select, badge } from '../ui.js?v=13';
+import * as fmt from '../fmt.js?v=13';
+import * as store from '../store.js?v=13';
+import { MONTHS, compute, firstNegative } from '../model.js?v=13';
+import { lineChart, barChart, donut, legend, PALETTE, C } from '../charts.js?v=13';
+import { page, monthTable, note, sum, monthOptions } from './common.js?v=13';
+import { openMembersMonth } from './members.js?v=13';
 
 /* the scenario calculator keeps its numbers while you move around (not saved to the plan).
    null = the plan's own number for that month */
@@ -64,7 +64,7 @@ function scenarioCard(plan, r, neg) {
   const ok = sm.closing >= 0;
   const diff = sm.closing - sm.planClosing;
   const field = (key, label) => h('div.qc-field', h('span', label), stepper({ value: sm.cur[key], key: `qc:${key}:${m}`, label, onCommit: (v) => { calc[key] = v; rerender(); } }));
-  const row = (label, v, first) => h('div.qc-row', h('span', label), h('b', fmt.eur(v, { sign: !first })));
+  const row = (label, v, first) => h('div.qc-row', h('span', label), h('b', { class: tone(v) }, fmt.eur(v, { sign: !first })));
   const next = m < 11 ? `${MONTHS[m + 1]} ayında` : '2028 Ocak ayında';
   return card(`${MONTHS[m]} ayında kaç üye ödeme yaparsa kasa nasıl değişir?`, { icon: 'bolt', cls: 'qc key',
     sub: `Plandaki sayılarla başlar; ödeme yapan üyeleri değiştirerek dene. ${MONTHS[m]} ayında yeni katılanlar ${next} ödeme yapar.`,
@@ -100,6 +100,8 @@ function scenarioCard(plan, r, neg) {
 }
 
 let rerender = () => {};
+/* sign of a money value → colour class (positive green, negative red, zero neutral) */
+export const tone = (v) => (v > 0.5 ? 'pos' : v < -0.5 ? 'neg' : '');
 export function overview(ctx) {
   rerender = ctx.rerender;
   const { plan, result: r } = store.state;
@@ -135,10 +137,10 @@ export function overview(ctx) {
         h('button.btn.btn-primary', { type: 'button', onclick: toScenario }, icon('bolt'), 'Senaryo dene'),
         h('a.btn.btn-ghost.hero-link', { href: '#/nakit' }, 'Nakit akışını incele', icon('chevron')))),
     h('dl.hero-stats',
-      stat('Ocak başında kasa', fmt.eur(r.capital.janCash), 'Sermaye, iade ve kuruluş sonrası'),
-      stat('Yıllık gelir', fmt.eur(r.year.revenue), `Aralık ayı ${fmt.eur(M.revenue[11])}`),
-      stat('Yıllık gider', fmt.eur(sum(cost)), 'İşletme, Stripe ve prim dahil'),
-      stat('Net kâr / zarar', fmt.eur(r.year.net), r.year.margin == null ? 'Gelir yok' : `Marj ${fmt.pct(r.year.margin)}`, r.year.net < 0 ? 'bad' : 'good'),
+      stat('Ocak başında kasa', fmt.eur(r.capital.janCash), 'Sermaye, iade ve kuruluş sonrası', tone(r.capital.janCash)),
+      stat('Yıllık gelir', fmt.eur(r.year.revenue), `Aralık ayı ${fmt.eur(M.revenue[11])}`, tone(r.year.revenue)),
+      stat('Yıllık gider', fmt.eur(-sum(cost)), 'İşletme, Stripe ve prim dahil', tone(-sum(cost))),
+      stat('Net kâr / zarar', fmt.eur(r.year.net), r.year.margin == null ? 'Gelir yok' : `Marj ${fmt.pct(r.year.margin)}`, tone(r.year.net)),
       stat('Aralık sonu aktif üye', fmt.count(activeAll[11]), `${fmt.count(M.activeDoctors[11])} bireysel doktor`),
       stat('Başabaş için doktor', fmt.count(docUnit?.monthly), `Aylık bütçe ${fmt.eur(r.year.netBudget / 12)}`)),
     ests ? h('a.hero-foot', { href: '#/giderler' }, icon('info'), `${ests} gider kalemi teyit bekliyor`, icon('chevron')) : null);
@@ -153,15 +155,15 @@ export function overview(ctx) {
         extraRows: (m) => [{ sep: true }, { name: 'Tahsilat', value: fmt.eur(cash.collections[m]) }, { name: 'Ödemeler', value: fmt.eur(-(cash.operatingPay[m] + cash.stripe[m] + cash.commissions[m] + cash.taxPayments[m])) }] })),
     h('div#senaryo', scenarioCard(plan, r, neg)),
     h('div.grid-2',
-      card('Gelir ve gider', { icon: 'scale', sub: 'Aylık, vergi öncesi', actions: legend([{ name: 'Gelir', color: C.revenue }, { name: 'Gider', color: C.cost }, { name: 'Kâr / zarar', color: C.net }]) },
-        barChart({ series: [{ name: 'Gelir', color: C.revenue, values: M.revenue }, { name: 'Gider', color: C.cost, values: cost }],
-          line: { name: 'Kâr / zarar', color: C.net, values: r.pnl.pretax }, height: 260 })),
+      card('Gelir ve gider', { icon: 'scale', sub: 'Aylık, vergi öncesi • gelir yukarı, gider aşağı', actions: legend([{ name: 'Gelir', color: C.revenue }, { name: 'Gider', color: C.cost }, { name: 'Kâr / zarar', color: C.net }]) },
+        barChart({ series: [{ name: 'Gelir', color: C.revenue, values: M.revenue }, { name: 'Gider', color: C.cost, values: cost.map((v) => -v) }], stacked: true,
+          totalLabel: 'Kâr / zarar', totalSigned: true, line: { name: 'Kâr / zarar', color: C.net, values: r.pnl.pretax }, lineInTip: false, height: 280 })),
       card('Giderlerin dağılımı', { icon: 'receipt', sub: 'Yıllık, KDV hariç', actions: h('a.link', { href: '#/giderler' }, 'Giderler', icon('chevron')) },
         h('div.donut-row', donut({ items: groups, size: 196, sub: 'Yıllık gider' }),
           h('ul.donut-legend', groups.map((g) => h('li', h('a', { href: '#/giderler/' + g.id }, h('i', { style: { background: g.color } }), h('span', g.name), h('b', fmt.eur(g.value)),
             h('em', fmt.pct(g.value / (sum(groups.map((x) => x.value)) || 1))))))))),
     ),
-    card('Ay ay özet', { icon: 'calendar', cls: 'quiet', sub: 'Bir sayıya tıklayıp ayrıntısına ilgili sayfadan bakabilirsin' },
+    card('Ay ay özet', { icon: 'calendar', cls: 'quiet', fold: 'ov', sub: 'Üye, gelir, gider ve kasa; 12 ay tek tabloda' },
       monthTable('ov', [
         { label: 'Yeni üye', values: M.newSubs, format: fmt.count, negRed: false },
         { label: 'Aktif üye', values: activeAll, format: fmt.count, total: 'last', negRed: false },

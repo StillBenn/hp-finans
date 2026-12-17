@@ -1,9 +1,9 @@
-import { h, icon, card, kpi, numField, textField, select, toggle, confirmBox } from '../ui.js?v=9';
-import * as fmt from '../fmt.js?v=9';
-import * as store from '../store.js?v=9';
-import { MONTHS } from '../model.js?v=9';
-import { lineChart, legend, C } from '../charts.js?v=9';
-import { page, note, sum, editable, facts, monthOptions } from './common.js?v=9';
+import { h, icon, card, kpi, numField, textField, select, toggle, confirmBox } from '../ui.js?v=13';
+import * as fmt from '../fmt.js?v=13';
+import * as store from '../store.js?v=13';
+import { MONTHS } from '../model.js?v=13';
+import { lineChart, legend, C } from '../charts.js?v=13';
+import { page, note, sum, editable, facts, monthOptions } from './common.js?v=13';
 
 /* ---------- a small editable list (ledger, bank costs …) ---------- */
 export function listEditor({ key, path, rows, columns, newRow, title, total = 'eur' }) {
@@ -46,24 +46,25 @@ export function breakeven() {
       u.kind === 'package' && can ? numField({ value: u.qty, kind: 'int', integer: true, min: 1, key: `uq:${u.id}`, compact: true, label: 'Paketteki doktor',
         onCommit: (v) => store.set(['breakeven', 'units', '#' + u.id, 'qty'], v, `Başabaş: paket ${u.qty} → ${v} doktor`) }) : null),
     h('div.unit-big', u.monthly == null ? '—' : fmt.count(u.monthly), h('span', ' / ay')),
-    h('p.unit-sub', 'Aylık bütçeyi karşılamak için gereken ödeme yapan sayı'),
-    facts([
+    h('p.unit-sub', u.yearly == null ? 'Ödeme yapan sayı' : `Ödeme yapan sayı • yıl boyunca ${fmt.count(u.yearly)}`),
+    h('div.unit-net', h('span', 'Üye başı katkı'), h('b', { class: u.contribution > 0 ? 'pos' : u.contribution < 0 ? 'neg' : '' }, fmt.eur(u.contribution, { exact: true }))),
+    h('details.unit-more', h('summary', 'Hesabı gör', icon('down')), facts([
       { label: 'Aylık ücret', value: fmt.eur(u.price) },
       { label: 'Stripe', value: fmt.eur(-u.stripe, { exact: true }) },
       { label: 'Prim', value: fmt.eur(-u.commission, { exact: true }) },
       { label: 'Katkı', value: fmt.eur(u.contribution, { exact: true }), cls: 'strong' },
       { label: 'Yıl boyunca gereken', value: u.yearly == null ? '—' : fmt.count(u.yearly) },
-    ])));
+    ]))));
   const threshold = new Array(12).fill(B.threshold);
   return page('Başabaş ve Senaryolar', 'Kaç üyeyle giderleri karşılarız, yatırım ne zaman geri döner, farklı üye sayılarında ay sonu ne olur.', null,
     h('div.kpis',
-      kpi({ label: 'Aylık ortalama bütçe', value: fmt.eur(budget), icon: 'receipt', sub: 'Net, KDV hariç' }),
+      kpi({ label: 'Aylık ortalama bütçe', value: fmt.eur(budget), icon: 'receipt', sub: 'Net, KDV hariç', tone: 'none' }),
       kpi({ label: 'Saha giderleri için', value: B.fieldDoctors == null ? '—' : fmt.count(B.fieldDoctors) + ' doktor', icon: 'doctor', sub: `Yıllık saha gideri ${fmt.eur(B.fieldYear)}` }),
       kpi({ label: 'Yatırımın geri dönüşü (kâr)', value: B.paybackNet == null ? '2027 içinde yok' : MONTHS[B.paybackNet], icon: 'target', tone: B.paybackNet == null ? 'warn' : 'good' }),
       kpi({ label: 'Yatırımın geri dönüşü (nakit)', value: B.paybackCash == null ? '2027 içinde yok' : MONTHS[B.paybackCash], icon: 'cash', tone: B.paybackCash == null ? 'warn' : 'good' })),
     h('div.units', units),
-    card('Geri dönüş', { icon: 'trend', sub: `Hedef: kuruluş bütçesi ${fmt.eur(B.threshold)}`, actions: legend([{ name: 'Birikimli net', color: C.net }, { name: 'Birikimli nakit', color: C.revenue }, { name: 'Kuruluş bütçesi', color: C.warn, dash: true }]) },
-      lineChart({ series: [{ name: 'Birikimli net', color: C.net, values: B.cumNet }, { name: 'Birikimli nakit', color: C.revenue, values: B.cumOperatingCash },
+    card('Geri dönüş', { icon: 'trend', sub: `Hedef: kuruluş bütçesi ${fmt.eur(B.threshold)}`, actions: legend([{ name: 'Birikimli net', color: C.net }, { name: 'Birikimli nakit', color: C.line }, { name: 'Kuruluş bütçesi', color: C.warn, dash: true }]) },
+      lineChart({ series: [{ name: 'Birikimli net', color: C.net, values: B.cumNet }, { name: 'Birikimli nakit', color: C.line, values: B.cumOperatingCash },
         { name: 'Kuruluş bütçesi', color: C.warn, values: threshold, dash: true }], height: 260 })),
     card('Senaryolar', { icon: 'bolt', sub: 'Tüm üyelerin bir ay boyunca ödeme yaptığı sabit bir ay. Sayıları değiştir, sonuç anında hesaplanır.' },
       scenarioTable(plan, r)));
@@ -106,8 +107,8 @@ export function capital() {
   return page('Sermaye ve Geçmiş Yatırımlar', 'Taahhüt edilen sermaye, yatırılan para, kurucuların kişisel harcamaları ve Ocak ayına devreden kasa.', null,
     h('div.kpis',
       kpi({ label: 'Ocak başında kasa', value: fmt.eur(K.janCash), icon: 'wallet' }),
-      kpi({ label: 'Kuruluş bütçesi', value: fmt.eur(K.foundingBudget), sub: 'Geri dönüş hedefi', icon: 'target' }),
-      kpi({ label: 'Kişisel harcamalar', value: fmt.eur(K.personalTotal), sub: `İade ${fmt.eur(K.refund)}`, icon: 'person' }),
+      kpi({ label: 'Kuruluş bütçesi', value: fmt.eur(K.foundingBudget), sub: 'Geri dönüş hedefi', icon: 'target', tone: 'none' }),
+      kpi({ label: 'Kişisel harcamalar', value: fmt.eur(K.personalTotal), sub: `İade ${fmt.eur(K.refund)}`, icon: 'person', tone: 'none' }),
       kpi({ label: 'Kalan sermaye', value: fmt.eur(K.remaining), sub: `${MONTHS[C0.remainingMonth - 1]} ayında girer`, icon: 'bank' })),
     h('div.grid-2',
       card('Sermaye', { icon: 'bank' },
@@ -125,7 +126,7 @@ export function capital() {
           { label: 'Kuruluş giderleri', value: fmt.eur(C0.setupMonth === 1 ? -K.setupTotal : 0), hint: C0.setupMonth === 1 ? '' : `${MONTHS[C0.setupMonth - 1]} ayında` },
           { label: 'Ocak başında kasa', value: fmt.eur(K.janCash), cls: 'strong total' },
         ]))),
-    card('Kişisel harcamalar • kaynak dosya', { icon: 'receipt', sub: `Yazılım ${fmt.eur(K.software)} • Genel ${fmt.eur(K.general)} • Kira avansı işaretli satırlar ofis kirasından düşülür` },
+    card('Kişisel harcamalar • kaynak dosya', { icon: 'receipt', fold: 'ledger', sub: `Yazılım ${fmt.eur(K.software)} • Genel ${fmt.eur(K.general)} • Kira avansı işaretli satırlar ofis kirasından düşülür` },
       listEditor({ key: 'led', path: ['history', 'ledger'], rows: H.ledger, title: 'Kaynak dosya',
         columns: [{ key: 'company', label: 'Firma' }, { key: 'desc', label: 'Açıklama' }, { key: 'tab', label: 'Sekme', type: 'select', options: [{ value: 'YAZILIM', label: 'Yazılım' }, { value: 'GENEL', label: 'Genel' }], width: '130px' },
           { key: 'date', label: 'Tarih', placeholder: 'GG.AA.YYYY', width: '120px' }, { key: 'plan', label: 'Plan', width: '100px' }, { key: 'rentAdvance', label: 'Kira avansı', type: 'toggle', width: '96px' },

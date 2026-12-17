@@ -1,8 +1,8 @@
 /* Pieces every page uses: page header, the 12-month table and small edit helpers. */
-import { h, icon, numField, badge } from '../ui.js?v=9';
-import * as fmt from '../fmt.js?v=9';
-import * as store from '../store.js?v=9';
-import { MONTHS, MONTHS_SHORT } from '../model.js?v=9';
+import { h, icon, numField, badge } from '../ui.js?v=13';
+import * as fmt from '../fmt.js?v=13';
+import * as store from '../store.js?v=13';
+import { MONTHS, MONTHS_SHORT } from '../model.js?v=13';
 
 export const sum = (a) => a.reduce((s, v) => s + (v || 0), 0);
 export const editable = () => store.canEdit();
@@ -20,9 +20,19 @@ export function put(path, what) {
 
 export function estimateBadge(on) { return on ? badge('Teyit bekliyor', 'warn') : null; }
 
+/* money is coloured by its sign: negative red, positive green, zero quiet.
+   Counts (negRed: false) stay neutral; posGreen: false keeps a positive-but-not-good number neutral. */
+export function signClass(r, v, text) {
+  if (r.negRed === false || typeof v !== 'number' || !isFinite(v)) return '';
+  if (text.startsWith('−')) return 'neg';
+  if (/^0([.,]0+)?( ?[€%])?$/.test(text.replace('%', '').trim()) || text === '0') return 'zero';
+  return v > 0 && r.posGreen !== false ? 'pos' : '';
+}
+
 /* ---------- 12-month table ----------
    rows: { label, values, format, total: 'sum'|'last'|'max'|'none'|number, cls, hint, edit:{ path(m), kind, what(m,v), min }, tone } | { section } */
-export function monthTable(key, rows, { yearLabel = 'Yıl', highlight } = {}) {
+export function monthTable(key, rows, { yearLabel = 'Yıl', highlight, neutral } = {}) {
+  if (neutral) rows = rows.map((r) => (r && !r.section ? { posGreen: false, ...r } : r));
   const can = editable();
   const head = h('tr', h('th.mt-label', h('span.mt-unit', 'Tutarlar €')), MONTHS_SHORT.map((m, i) => h('th', { class: i === highlight ? 'hl' : '' , title: MONTHS[i] }, m)), h('th.mt-year', yearLabel));
   const body = rows.filter(Boolean).map((r) => {
@@ -38,10 +48,10 @@ export function monthTable(key, rows, { yearLabel = 'Yıl', highlight } = {}) {
           onCommit: (nv) => (e.commit ? e.commit(m, nv) : store.set(e.path(m), nv, e.what(m, nv))) }));
       }
       const text = f(v);
-      const neg = (r.tone ? r.tone(v) : null) || (r.negRed !== false && text.startsWith('−') ? 'neg' : '');
-      return h('td', { class: [neg, m === highlight ? 'hl' : ''].filter(Boolean).join(' ') }, text);
+      const tone = (r.tone ? r.tone(v) : null) || signClass(r, v, text);
+      return h('td', { class: [tone, m === highlight ? 'hl' : ''].filter(Boolean).join(' ') }, text);
     });
-    const totNeg = typeof tot === 'number' && r.negRed !== false && f(tot).startsWith('−') ? 'neg' : '';
+    const totNeg = typeof tot === 'number' ? signClass(r, tot, f(tot)) : '';
     return h('tr', { class: r.cls || '' },
       h('th.mt-label', { scope: 'row', title: r.hint || null }, h('span', r.label), r.hint ? h('em.mt-hint', r.hint) : null, r.badge || null),
       cells, h('td.mt-year', { class: totNeg }, tot == null ? '' : f(tot)));
@@ -63,7 +73,8 @@ export function scrollHint(wrap) {
 
 /* a small "label: value" list */
 export function facts(items) {
-  return h('dl.facts', items.filter(Boolean).map((i) => h('div', { class: i.cls || '' }, h('dt', i.label, i.hint ? h('em', i.hint) : null), h('dd', i.value))));
+  return h('dl.facts', items.filter(Boolean).map((i) => h('div', { class: i.cls || '' }, h('dt', i.label, i.hint ? h('em', i.hint) : null),
+    h('dd', { class: typeof i.value === 'string' && /^−.*€$/.test(i.value) ? 'neg' : '' }, i.value))));
 }
 
 export function empty(text, ic = 'info') { return h('div.empty', icon(ic), h('p', text)); }

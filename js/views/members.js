@@ -1,10 +1,10 @@
-import { h, icon, card, stepper, segmented, numField, badge, toast } from '../ui.js?v=9';
-import * as fmt from '../fmt.js?v=9';
-import * as store from '../store.js?v=9';
-import { MONTHS, MONTHS_SHORT, MEMBER_TYPES } from '../model.js?v=9';
-import { barChart, legend, PALETTE } from '../charts.js?v=9';
-import { page, monthTable, note, sum, editable } from './common.js?v=9';
-import { totalCost } from './overview.js?v=9';
+import { h, icon, card, stepper, segmented, numField, badge, toast, modal, select } from '../ui.js?v=13';
+import * as fmt from '../fmt.js?v=13';
+import * as store from '../store.js?v=13';
+import { MONTHS, MONTHS_SHORT, MEMBER_TYPES } from '../model.js?v=13';
+import { barChart, legend, PALETTE } from '../charts.js?v=13';
+import { page, monthTable, note, sum, editable } from './common.js?v=13';
+import { totalCost } from './overview.js?v=13';
 
 const ui = { month: 0, mode: 'new', view: 'cards' };
 /** Opens the members page on a given month in "new members" mode (used by the overview scenario). */
@@ -91,10 +91,10 @@ function impact(wide) {
   const row = (label, v, tone) => h('div.imp-row', { class: tone || '' }, h('span', label), h('b', v));
   return h('section.card.impact', { class: wide ? 'wide' : '' },
     h('header.imp-head', h('span.card-ic', icon('bolt')), h('div', h('h2', `${MONTHS[m]} ayının sonucu`), h('p', 'Sayıları değiştirdikçe anında güncellenir'))),
-    h('div.imp-bigs', big('Tahsilat', fmt.eur(M.revenue[m])), big('Ay sonu kasa', fmt.eur(r.cash.closing[m]), r.cash.closing[m] < 0 ? 'bad' : 'good')),
+    h('div.imp-bigs', big('Tahsilat', fmt.eur(M.revenue[m]), M.revenue[m] > 0 ? 'good' : ''), big('Ay sonu kasa', fmt.eur(r.cash.closing[m]), r.cash.closing[m] < 0 ? 'bad' : 'good')),
     h('div.imp-rows',
       row('Ay sonu aktif üye', fmt.count(activeAll)), row('Bu ay ödeme yapan', fmt.count(paying)),
-      row('Gider', fmt.eur(-cost[m])), row('Kâr / zarar', fmt.eur(r.pnl.pretax[m]), r.pnl.pretax[m] < 0 ? 'bad' : 'good')),
+      row('Gider', fmt.eur(-cost[m]), cost[m] > 0 ? 'bad' : ''), row('Kâr / zarar', fmt.eur(r.pnl.pretax[m]), r.pnl.pretax[m] < 0 ? 'bad' : 'good')),
     h('div.coll', h('span', 'Tahsilat oranı', h('em', collection == null ? `Varsayılan %${fmt.n0(plan.params.collectionRate * 100)}` : 'Bu aya özel')),
       numField({ value: collection, kind: 'pct', key: 'coll:' + m, compact: true, min: 0, max: 1, disabled: !editable(), label: `${MONTHS[m]} tahsilat oranı`,
         placeholder: fmt.field(plan.params.collectionRate * 100, 2),
@@ -107,7 +107,7 @@ function dock() {
   const m = ui.month, close = r.cash.closing[m];
   return h('button.imp-dock', { type: 'button', 'aria-label': `${MONTHS[m]} ayının sonucuna git`,
     onclick: () => document.querySelector('.members-grid .impact')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) },
-    h('span', h('em', `${MONTHS[m]} tahsilatı`), h('b', fmt.eur(r.members.revenue[m]))),
+    h('span', h('em', `${MONTHS[m]} tahsilatı`), h('b', { class: r.members.revenue[m] > 0 ? 'good' : '' }, fmt.eur(r.members.revenue[m]))),
     h('span', h('em', 'Ay sonu kasa'), h('b', { class: close < 0 ? 'bad' : 'good' }, fmt.eur(close))),
     icon('chevron'));
 }
@@ -157,6 +157,52 @@ function table() {
 /* the matrix needs room: wide screens get it, narrower ones the per-source cards */
 const WIDE = matchMedia('(min-width: 1320px)');
 const wide = () => WIDE.matches;
+/* ---------- auto-fill: one rule instead of typing every month ----------
+   "from month A to month B, N new members, growing by K each month" for one source and type */
+const fill = { src: 0, type: 'doctor', from: 1, to: 11, start: 10, step: 0 };
+function autoFill() {
+  const { plan } = store.state;
+  fill.src = Math.min(fill.src, plan.sources.length - 1);
+  const preview = h('div.af-preview');
+  const plan12 = () => MONTHS.map((_, m) => (m < fill.from || m > fill.to ? null : Math.max(0, Math.round(fill.start + fill.step * (m - fill.from)))));
+  const draw = () => {
+    const v = plan12(), total = v.reduce((a, x) => a + (x || 0), 0);
+    preview.replaceChildren(
+      h('div.af-months', MONTHS_SHORT.map((m, i) => h('span', { class: v[i] == null ? 'off' : '' }, h('em', m), h('b', v[i] == null ? '–' : fmt.count(v[i]))))),
+      h('p.af-total', fill.from > fill.to ? 'Bitiş ayı başlangıçtan önce olamaz.'
+        : h('span', `${MONTHS[fill.from]} – ${MONTHS[fill.to]} arası toplam `, h('b', `${fmt.count(total)} yeni ${typeLabel[fill.type].toLowerCase()}`),
+          `. Diğer aylara dokunulmaz.`)));
+  };
+  const num = (k, label, min) => {
+    const inp = h('input.txt', { type: 'number', inputmode: 'numeric', value: fill[k], min, step: 1, 'aria-label': label });
+    inp.addEventListener('input', () => { const n = Number(inp.value); fill[k] = Number.isFinite(n) ? Math.round(n) : 0; draw(); });
+    return h('label.field', h('span.lbl', label), inp);
+  };
+  const months = MONTHS.map((m, i) => ({ value: i, label: m }));
+  const body = h('div.af',
+    h('p.muted', 'Aylara tek tek yazmak yerine bir kural ver, sistem yerleştirsin. Sonra istediğin ayı elle değiştirebilirsin.'),
+    h('div.af-grid',
+      h('label.field', h('span.lbl', 'Kaynak'), select({ value: fill.src, label: 'Kaynak', options: plan.sources.map((x, i) => ({ value: i, label: x.name })), onChange: (v) => { fill.src = Number(v); draw(); } })),
+      h('label.field', h('span.lbl', 'Üye türü'), select({ value: fill.type, label: 'Üye türü', options: ['doctor', 'hospital', 'clinic'].map((k) => ({ value: k, label: typeLabel[k] })), onChange: (v) => { fill.type = v; draw(); } })),
+      h('label.field', h('span.lbl', 'Başlangıç ayı'), select({ value: fill.from, label: 'Başlangıç ayı', options: months, onChange: (v) => { fill.from = Number(v); draw(); } })),
+      h('label.field', h('span.lbl', 'Bitiş ayı'), select({ value: fill.to, label: 'Bitiş ayı', options: months, onChange: (v) => { fill.to = Number(v); draw(); } })),
+      num('start', 'İlk ay yeni üye', 0),
+      num('step', 'Her ay artış (adet)')),
+    preview);
+  draw();
+  modal({ title: 'Otomatik doldur', body, wide: true, actions: [
+    { label: 'Vazgeç' },
+    { label: 'Aylara yerleştir', kind: 'btn-primary', onClick: () => {
+      if (fill.from > fill.to) { toast('Bitiş ayı başlangıçtan önce olamaz.', 'error'); return false; }
+      const src = plan.sources[fill.src], v = plan12();
+      const ops = v.map((x, m) => (x == null ? null : { op: 'set', path: ['sources', '#' + src.id, 'new', fill.type, m], value: x })).filter(Boolean);
+      store.change(ops, `Otomatik doldur • ${src.name} • ${typeLabel[fill.type]} • ${MONTHS_SHORT[fill.from]}–${MONTHS_SHORT[fill.to]}`);
+      ui.mode = 'new';
+      toast(`${src.name} için ${ops.length} ay dolduruldu.`, 'ok');
+      rerender();
+    } }] });
+}
+
 let rerender = () => {};
 WIDE.addEventListener('change', () => { if (location.hash.startsWith('#/uyeler')) rerender(); });
 export function members(ctx) {
@@ -168,7 +214,8 @@ export function members(ctx) {
   return page('Doktor ve Üyeler', 'Her ay kaç doktor, hastane ve klinik katılacağını yaz; gelir, gider ve kasa anında hesaplanır.',
     h('div.page-actions-row',
       segmented([{ value: 'new', label: 'Yeni katılan' }, { value: 'active', label: 'Toplam aktif' }], ui.mode, (v) => { ui.mode = v; rerender(); }, { key: 'mode' }),
-      segmented([{ value: 'cards', label: 'Aylık giriş', icon: 'cards' }, { value: 'table', label: 'Yıllık tablo', icon: 'grid' }], ui.view, (v) => { ui.view = v; rerender(); }, { key: 'view' })),
+      segmented([{ value: 'cards', label: 'Aylık giriş', icon: 'cards' }, { value: 'table', label: 'Yıllık tablo', icon: 'grid' }], ui.view, (v) => { ui.view = v; rerender(); }, { key: 'view' }),
+      can ? h('button.btn.btn-primary.af-btn', { type: 'button', onclick: autoFill }, icon('magic'), 'Otomatik doldur') : null),
     !can ? note('İzleyici yetkisiyle girdin. Rakamları görebilirsin, değiştiremezsin.') : null,
     ui.mode === 'active' && ui.view === 'cards' ? note('Toplam aktif modunda ay sonundaki toplam sayıyı yazarsın. Bir ayı değiştirmek, sonraki ayları da aynı farkla kaydırır.') : null,
     h('div.rail-block', rail(), payStart()),
@@ -177,8 +224,5 @@ export function members(ctx) {
         : [h('div.members-grid', h('div.src-cards', plan.sources.map((_, i) => sourceCard(i))), impact(false)), dock()],
     card('Kaynağa göre tahsilat', { icon: 'trend', sub: 'Ödeme, katılımdan sonraki ay başlar', actions: legend(series) },
       barChart({ series, stacked: true, height: 250, totalLabel: 'Toplam tahsilat' })),
-    card('Fiyatlar', { icon: 'cash', sub: 'Aylık abonelik ücretleri. Değiştirmek için Ayarlar sayfası.', actions: h('a.link', { href: '#/ayarlar' }, 'Ayarlar', icon('chevron')) },
-      h('div.price-row', [['doctor', 'Bireysel doktor'], ['hospital', 'Hastane'], ['clinic', 'Klinik'], ['packageDoctor', 'Paket doktoru']].map(([k, l]) =>
-        h('div.price', h('span', l), h('b', fmt.eur(plan.prices[k])), h('em', '/ ay'))))),
-    h('p.foot-note', `Yıllık toplam: ${fmt.eur(sum(M.revenue))} tahsilat • Aralık MRR ${fmt.eur(M.mrr[11])} • ARR ${fmt.eur(M.arr[11])}`));
+    h('p.foot-note', `Fiyatlar Ayarlar sayfasında. Yıllık toplam: ${fmt.eur(sum(M.revenue))} tahsilat • Aralık MRR ${fmt.eur(M.mrr[11])} • ARR ${fmt.eur(M.arr[11])}`));
 }

@@ -1,7 +1,7 @@
-import { h, icon, card, numField, textField, toggle, select, modal, confirmBox, toast, badge } from '../ui.js?v=9';
-import * as fmt from '../fmt.js?v=9';
-import * as store from '../store.js?v=9';
-import { page, note, editable } from './common.js?v=9';
+import { h, icon, card, numField, textField, toggle, select, modal, confirmBox, toast, badge } from '../ui.js?v=13';
+import * as fmt from '../fmt.js?v=13';
+import * as store from '../store.js?v=13';
+import { page, note, editable } from './common.js?v=13';
 
 /* ---------- Ayarlar ---------- */
 const PARAMS = [
@@ -57,8 +57,8 @@ export function checks() {
     return h('tr', { class: ok ? '' : 'warn' },
       h('td', h('span.st', { class: ok ? 'ok' : 'warn' }, icon(ok ? 'ok' : 'warning'), h('span', ok ? 'Tutuyor' : 'Fark var'))),
       h('td', h('b', c.label), h('em.muted', c.basis)),
-      h('td.r', c.key === 'invalid' ? fmt.count(c.model) : fmt.eur(c.model, { exact: true })),
-      h('td.r', c.ref == null ? '—' : c.key === 'invalid' ? fmt.count(c.ref) : fmt.eur(c.ref, { exact: true })),
+      h('td.r', { class: c.key !== 'invalid' && c.model < -0.004 ? 'neg' : '' }, c.key === 'invalid' ? fmt.count(c.model) : fmt.eur(c.model, { exact: true })),
+      h('td.r', { class: c.key !== 'invalid' && c.ref < -0.004 ? 'neg' : '' }, c.ref == null ? '—' : c.key === 'invalid' ? fmt.count(c.ref) : fmt.eur(c.ref, { exact: true })),
       h('td.r', { class: ok ? '' : 'neg' }, c.diff == null ? '—' : c.key === 'invalid' ? fmt.count(c.diff) : fmt.eur(c.diff, { exact: true, sign: true })));
   });
   const meta = plan.groups.flatMap((g) => g.items).find((i) => i.months && i.months.some((v) => v === 0));
@@ -155,42 +155,12 @@ export function usersView(ctx) {
           onChange: (v) => patchUser(u, { active: v }, `${u.name}: hesap ${v ? 'açıldı' : 'kapatıldı'}`, ctx.rerender) })),
         h('button.icon-btn', { type: 'button', title: 'Şifre yenile', 'aria-label': 'Şifre yenile', onclick: () => resetPass(u, ctx.rerender) }, icon('lock')),
         u.id !== me.id ? h('button.icon-btn.danger', { type: 'button', title: 'Kullanıcıyı sil', 'aria-label': 'Kullanıcıyı sil', onclick: async () => {
-          if (!(await confirmBox('Kullanıcı silinsin mi?', `${u.name} (${u.email}) artık giriş yapamayacak. Geçmişteki değişiklikleri kayıtta kalır.`))) return;
+          if (!(await confirmBox('Kullanıcı silinsin mi?', `${u.name} (${u.email}) artık giriş yapamayacak.`))) return;
           try { await store.api('/api/users/' + u.id, { method: 'DELETE' }); toast(`${u.name} silindi`, 'ok'); } catch (e) { toast(e.message, 'error'); }
           loadUsers(ctx.rerender);
         } }, icon('delete')) : null)))));
 }
 export function resetUsersCache() { users.list = null; users.error = null; }
-
-/* ---------- Değişiklik geçmişi ---------- */
-const log = { items: null, loading: false, error: null, at: 0, open: new Set() };
-export async function loadLog(rerender) {
-  log.loading = true;
-  try { log.items = (await store.api('/api/log?limit=150')).items; log.error = null; } catch (e) { log.error = e.message; }
-  log.at = Date.now();
-  log.loading = false; rerender();
-}
-const showVal = (v) => (v == null ? 'boş' : typeof v === 'number' ? fmt.n2(v).replace(/,00$/, '') : typeof v === 'boolean' ? (v ? 'evet' : 'hayır') : typeof v === 'object' ? (v.name || v.company || (Array.isArray(v) ? 'liste' : 'kayıt')) : String(v));
-export function history(ctx) {
-  if (!log.loading && Date.now() - log.at > 10000) loadLog(ctx.rerender);
-  const kindIcon = { plan: 'edit', user: 'users', auth: 'lock' };
-  return page('Değişiklik Geçmişi', 'Kim, ne zaman, neyi değiştirdi. Her kayıt saklanır.',
-    h('button.btn.btn-ghost', { type: 'button', onclick: () => loadLog(ctx.rerender) }, icon('sync'), 'Yenile'),
-    log.error ? note(log.error, 'warn') : null,
-    !log.items ? h('div.loading', h('span.spin'), 'Yükleniyor') : null,
-    h('ol.log', (log.items || []).map((it) => {
-      const isOpen = log.open.has(it.id);
-      return h('li', { class: 'k-' + it.kind },
-        h('span.log-ic', icon(kindIcon[it.kind] || 'info')),
-        h('div.log-body',
-          h('div.log-top', h('b', it.by || 'Silinmiş kullanıcı'), h('time', { datetime: new Date(it.at).toISOString(), title: new Date(it.at).toLocaleString('tr-TR') }, fmt.when(it.at))),
-          h('p', it.kind === 'user' ? it.summary.replace(/\b(admin|editor|viewer)\b/g, roleLabel) : it.summary),
-          it.detail && it.detail.ops && it.detail.ops.length ? h('button.link', { type: 'button', onclick: () => { if (isOpen) log.open.delete(it.id); else log.open.add(it.id); ctx.rerender(); } },
-            isOpen ? 'Ayrıntıyı gizle' : `${it.detail.ops.length} değişikliği göster`) : null,
-          isOpen ? h('ul.log-ops', it.detail.ops.map((o) => h('li', o.op === 'remove' ? `Silindi: ${showVal(o.before)}` : o.op === 'insert' ? `Eklendi: ${showVal(o.value)}`
-            : h('span', h('s', showVal(o.before)), ' → ', h('b', showVal(o.value)))))) : null));
-    })));
-}
 
 /* ---------- Hesabım ---------- */
 export function account(ctx) {
