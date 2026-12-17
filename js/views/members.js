@@ -14,17 +14,17 @@ const typeHint = {
   packageOrg: () => 'Kurum sayısı', packageDoctor: (p) => `Kurumların doktoru • ${fmt.eur(p.packageDoctor)} / ay`,
 };
 
-function setCount(si, key, m, value) {
+function setCount(si, key, m, value, mode) {
   const { plan, result: r } = store.state;
   const s = plan.sources[si];
   const label = `${s.name} • ${typeLabel[key]} • ${MONTHS[m]}`;
-  if (ui.mode === 'new') return store.set(['sources', '#' + s.id, 'new', key, m], value, `${label}: ${value} yeni`);
+  if (mode === 'new') return store.set(['sources', '#' + s.id, 'new', key, m], value, `${label}: ${value} yeni`);
   const act = r.members.sources[si].active[key];
-  const before = act[m] - s.new[key][m];
+  const before = m ? act[m - 1] : 0; // total at the end of the previous month
   const nv = value - before;
   if (nv < 0) {
     toast(`${MONTHS[m]} sonunda en az ${fmt.count(before)} olabilir. Planda üye ayrılışı yok, sayı önceki aydan az olamaz.`, 'error', 5200);
-    rerender();
+    rerender(true);
     return;
   }
   store.set(['sources', '#' + s.id, 'new', key, m], nv, `${label}: toplam ${value} (${nv} yeni)`);
@@ -40,7 +40,7 @@ function sourceCard(si) {
     const val = ui.mode === 'new' ? nw : act;
     return h('div.mrow', { class: t.key.startsWith('package') ? 'pkg' : '' },
       h('div.mrow-label', h('b', typeLabel[t.key]), h('span', typeHint[t.key](plan.prices))),
-      stepper({ value: val, key: `m:${s.id}:${t.key}`, label: `${s.name} ${typeLabel[t.key]}`, disabled: !can, onCommit: (v) => setCount(si, t.key, m, v) }),
+      stepper({ value: val, key: `m:${s.id}:${t.key}:${m}:${ui.mode}`, label: `${s.name} ${typeLabel[t.key]}`, disabled: !can, onCommit: ((mode) => (v) => setCount(si, t.key, m, v, mode))(ui.mode) }),
       h('div.mrow-side', ui.mode === 'new' ? h('span', 'Toplam ', h('b', fmt.count(act))) : h('span', 'Bu ay ', h('b', (nw > 0 ? '+' : '') + fmt.count(nw)))));
   });
   return h('section.card.src-card', { style: { '--src': PALETTE[si % PALETTE.length] } },
@@ -89,7 +89,7 @@ function table() {
     rows.push({ section: `${s.name}${s.commission ? ' • primli' : ''}` });
     for (const t of MEMBER_TYPES) {
       const values = ui.mode === 'new' ? s.new[t.key] : r.members.sources[si].active[t.key];
-      rows.push({ label: typeLabel[t.key], values, format: fmt.count, negRed: false, total: ui.mode === 'new' ? 'sum' : 'last',
+      rows.push({ key: `${s.id}:${t.key}`, label: typeLabel[t.key], values, format: fmt.count, negRed: false, total: ui.mode === 'new' ? 'sum' : 'last',
         edit: ui.mode === 'new' ? { kind: 'int', integer: true, min: 0, path: (m) => ['sources', '#' + s.id, 'new', t.key, m], what: (m, v) => `${s.name} • ${typeLabel[t.key]} • ${MONTHS[m]}: ${v} yeni` } : null });
     }
     rows.push({ label: 'Tahsilat', values: r.members.sources[si].revenue, cls: 'strong' });

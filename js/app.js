@@ -37,7 +37,9 @@ let shell = null, viewEl = null, pill = null, current = '';
 
 function route() {
   const [, id = 'genel', sub] = (location.hash || '#/genel').split('/');
-  return { id: ROUTES[id] ? id : 'genel', sub: sub ? decodeURIComponent(sub) : null };
+  let s = null;
+  try { s = sub ? decodeURIComponent(sub) : null; } catch { /* broken link */ }
+  return { id: ROUTES[id] ? id : 'genel', sub: s };
 }
 
 /* ---------- login ---------- */
@@ -47,11 +49,12 @@ function loginScreen(msg) {
   const email = h('input.txt', { type: 'email', id: 'email', autocomplete: 'username', required: true, maxlength: 120, placeholder: 'ornek@healthperia.com' });
   const pass = h('input.txt', { type: 'password', id: 'password', autocomplete: 'current-password', required: true, maxlength: 200 });
   const eye = h('button.eye', { type: 'button', 'aria-label': 'Şifreyi göster', onclick: () => { pass.type = pass.type === 'password' ? 'text' : 'password'; eye.setAttribute('aria-label', pass.type === 'password' ? 'Şifreyi göster' : 'Şifreyi gizle'); } }, icon('eye'));
+  const remember = h('input', { type: 'checkbox', id: 'remember' });
   const btn = h('button.btn.btn-primary.btn-block', { type: 'submit' }, 'Giriş yap');
   const form = h('form.login-card', { onsubmit: async (e) => {
     e.preventDefault();
     err.textContent = ''; btn.disabled = true; btn.textContent = 'Kontrol ediliyor…';
-    try { await store.login(email.value, pass.value); await start(); }
+    try { await store.login(email.value, pass.value, remember.checked); await start(); }
     catch (ex) { err.textContent = ex.message; btn.disabled = false; btn.textContent = 'Giriş yap'; pass.select(); }
   } },
   h('img.login-logo', { src: 'assets/healthperia-logo.svg', alt: 'Healthperia', width: 200, height: 39 }),
@@ -59,6 +62,7 @@ function loginScreen(msg) {
   h('p.muted', 'Yalnızca yetkili ekip üyeleri giriş yapabilir.'),
   h('label.field', h('span.lbl', 'E-posta'), email),
   h('label.field', h('span.lbl', 'Şifre'), h('div.pass-wrap', pass, eye)),
+  h('label.remember', remember, h('span', 'Bu cihazda oturumum açık kalsın', h('em', 'Yalnız kendi cihazında işaretle'))),
   err, btn);
   app.replaceChildren(h('main.login', form, h('p.login-foot', icon('lock'), 'Bağlantı şifreli. 5 hatalı denemede giriş 15 dakika kilitlenir.')));
   setTimeout(() => email.focus(), 30);
@@ -107,9 +111,10 @@ function buildShell() {
 }
 
 function render(keepFocus = true) {
-  if (!shell || !store.state.plan) return;
+  if (!shell || !store.state.user) return;
   let { id, sub } = route();
   if (store.state.user.mustChange) id = 'hesabim';
+  else if (!store.state.plan) return;
   const r = ROUTES[id];
   if (r.admin && !store.isAdmin()) { location.hash = '#/genel'; return; }
   const changed = current !== id + '/' + (sub || '');
@@ -136,7 +141,8 @@ async function start() {
   app.replaceChildren(h('div.boot', h('img', { src: 'assets/healthperia-logo.svg', alt: 'Healthperia', width: 180, height: 35 }), h('span.spin')));
   try {
     if (!store.state.user) await store.me();
-    await store.loadPlan();
+    // a temporary password only opens the account page
+    if (!store.state.user.mustChange) await store.loadPlan();
   } catch (e) {
     if (e.status === 401 || !store.hasToken()) return loginScreen();
     app.replaceChildren(h('div.boot', h('p', e.message), h('button.btn.btn-primary', { type: 'button', onclick: start }, 'Yeniden dene')));
@@ -151,7 +157,9 @@ async function start() {
 store.on((kind, info) => {
   if (kind === 'logout') { resetUsersCache(); return loginScreen(); }
   paintPill();
-  if (kind === 'change' || kind === 'plan') render();
+  // the account page holds half-typed passwords: a colleague's save must not wipe them
+  if ((kind === 'change' || kind === 'plan') && !(kind === 'plan' && route().id === 'hesabim')) render();
+  if (kind === 'denied') toast(info || 'Bu işlem için yetkin yok.', 'error', 6000);
   if (kind === 'remote') toast(`${info || 'Bir ekip üyesi'} planı güncelledi. Rakamlar yenilendi.`, 'info');
   if (kind === 'conflict') toast(info || 'Plan başka biri tarafından değiştirildi, son hâli yüklendi.', 'error', 6000);
   if (kind === 'retry') toast(info, 'error');

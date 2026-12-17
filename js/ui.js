@@ -14,7 +14,6 @@ export function h(tag, attrs, ...kids) {
     if (k === 'class') el.className += (el.className ? ' ' : '') + v;
     else if (k === 'style' && typeof v === 'object') { for (const [p, x] of Object.entries(v)) if (x != null) { if (p.startsWith('--')) el.style.setProperty(p, x); else el.style[p] = x; } }
     else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
-    else if (k === 'html') el.innerHTML = v;
     else if (k in el && typeof v !== 'string') el[k] = v;
     else el.setAttribute(k, v === true ? '' : v);
   }
@@ -120,7 +119,7 @@ export function confirmBox(title, text, okLabel = 'Evet, sil', kind = 'btn-dange
 export function numField({ value, onCommit, kind = 'eur', key, disabled, min, max, label, placeholder, compact, integer }) {
   const isPct = kind === 'pct';
   const shown = (v) => (v == null ? '' : fmt.field(isPct ? v * 100 : v, kind === 'int' || integer ? 0 : isPct ? 3 : 2));
-  const input = h('input', { type: 'text', inputmode: kind === 'int' || integer ? 'numeric' : 'decimal', value: shown(value), 'data-k': key,
+  const input = h('input', { type: 'text', inputmode: kind === 'int' || integer ? 'numeric' : 'decimal', value: shown(value), 'data-k': key, 'data-v': shown(value),
     disabled: !!disabled, placeholder: placeholder || '', 'aria-label': label || key || '', autocomplete: 'off', spellcheck: 'false' });
   const suffix = { eur: '€', tl: '₺', pct: '%', int: '', num: '' }[kind];
   const wrap = h('label.num', { class: (compact ? 'num-compact ' : '') + (disabled ? 'is-off' : '') }, isPct ? h('span.num-pre', '%') : null, input,
@@ -151,7 +150,7 @@ export function numField({ value, onCommit, kind = 'eur', key, disabled, min, ma
       input.value = shown(nv); commit();
     }
   });
-  input.addEventListener('focus', () => { setTimeout(() => input.select(), 0); });
+  input.addEventListener('focus', () => { if (!input.dataset.restoring) setTimeout(() => input.select(), 0); });
   return wrap;
 }
 
@@ -223,7 +222,9 @@ export function snapshot(root) {
   const a = document.activeElement;
   const snap = { key: null, scroll: [] };
   if (a && root.contains(a) && a.dataset && a.dataset.k) {
-    snap.key = a.dataset.k; snap.value = 'value' in a ? a.value : null;
+    snap.key = a.dataset.k;
+    // keep what the person typed, but not a stale value they never touched
+    snap.value = 'value' in a && (a.dataset.v === undefined || a.value !== a.dataset.v) ? a.value : null;
     try { snap.sel = [a.selectionStart, a.selectionEnd]; } catch { /* not a text field */ }
   }
   root.querySelectorAll('[data-scroll]').forEach((el) => snap.scroll.push([el.dataset.scroll, el.scrollLeft, el.scrollTop]));
@@ -235,6 +236,8 @@ export function restore(root, snap) {
   const el = root.querySelector(`[data-k="${CSS.escape(snap.key)}"]`);
   if (!el) return;
   if (snap.value != null && 'value' in el && el.tagName !== 'SELECT') el.value = snap.value;
+  el.dataset.restoring = '1';
   el.focus({ preventScroll: true });
+  delete el.dataset.restoring;
   if (snap.sel && el.setSelectionRange) { try { el.setSelectionRange(snap.sel[0], snap.sel[1]); } catch { /* ignore */ } }
 }

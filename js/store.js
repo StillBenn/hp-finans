@@ -8,6 +8,9 @@ export const API = location.hostname === 'localhost' || location.hostname === '1
   ? (new URLSearchParams(location.search).get('api') || 'https://hp-finans-api.healthperiaglobal.workers.dev')
   : 'https://hp-finans-api.healthperiaglobal.workers.dev';
 const TOKEN_KEY = 'hpf.token';
+/* the session lives in this tab only, unless "keep me signed in" was ticked */
+const getToken = () => sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY);
+const dropToken = () => { sessionStorage.removeItem(TOKEN_KEY); localStorage.removeItem(TOKEN_KEY); };
 
 const listeners = new Set();
 export const state = { user: null, plan: null, result: null, version: 0, updatedAt: null, updatedBy: null,
@@ -16,33 +19,34 @@ export function on(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 function emit(kind, info) { for (const fn of listeners) fn(kind, info); }
 
 export class ApiError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
-export async function api(path, { method = 'GET', body } = {}) {
-  const token = localStorage.getItem(TOKEN_KEY);
+export async function api(path, { method = 'GET', body, keepalive } = {}) {
+  const token = getToken();
   let res;
   try {
     res = await fetch(API + path, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
-      body: body === undefined ? undefined : JSON.stringify(body) });
+      body: body === undefined ? undefined : JSON.stringify(body), keepalive: !!keepalive });
   } catch {
     throw new ApiError(0, 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.');
   }
   let data = {};
   try { data = await res.json(); } catch { /* empty body */ }
-  if (res.status === 401 && path !== '/api/login') { localStorage.removeItem(TOKEN_KEY); state.user = null; emit('logout'); }
+  if (res.status === 401 && path !== '/api/login' && state.user) { dropToken(); clearQueue(); state.user = null; emit('logout'); }
   if (!res.ok) throw new ApiError(res.status, data.error || 'Beklenmeyen bir hata oldu.');
   return data;
 }
 
 /* ---------- auth ---------- */
-export const hasToken = () => !!localStorage.getItem(TOKEN_KEY);
-export async function login(email, password) {
+export const hasToken = () => !!getToken();
+export async function login(email, password, remember = false) {
   const r = await api('/api/login', { method: 'POST', body: { email, password } });
-  localStorage.setItem(TOKEN_KEY, r.token);
+  dropToken();
+  (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, r.token);
   state.user = r.user;
   return r.user;
 }
 export async function logout() {
   try { await api('/api/logout', { method: 'POST' }); } catch { /* already gone */ }
-  localStorage.removeItem(TOKEN_KEY);
+  dropToken(); clearQueue();
   state.user = null; state.plan = null; state.result = null;
   emit('logout');
 }
@@ -57,6 +61,8 @@ function recompute() {
 }
 export async function loadPlan() {
   const r = await api('/api/plan');
+  // edits not yet confirmed by the server stay on screen: replay them on the fresh plan
+  for (const op of [...sending, ...queue]) { try { applyLocal(r.doc, op); } catch { /* row gone: the server will reject it */ } }
   state.plan = r.doc; state.version = r.version; state.updatedAt = r.updatedAt; state.updatedBy = r.updatedBy;
   recompute();
   emit('plan');
@@ -77,7 +83,8 @@ function applyLocal(doc, op) {
 }
 export const get = (path) => walk(state.plan, path);
 
-let queue = [], summaries = [], timer = null, inflight = null;
+let queue = [], summaries = [], timer = null, inflight = null, sending = [];
+function clearQueue() { queue = []; summaries = []; sending = []; clearTimeout(timer); }
 export function change(ops, summary) {
   if (!canEdit()) return;
   ops = Array.isArray(ops) ? ops : [ops];
@@ -97,22 +104,25 @@ export async function flush() {
   clearTimeout(timer);
   if (inflight) { await inflight; if (queue.length) return flush(); return; }
   if (!queue.length) return;
-  const ops = queue, sums = summaries;
-  queue = []; summaries = [];
+  const ops = queue, sums = summaries, prev = state.version;
+  queue = []; summaries = []; sending = ops;
   state.saving = 'saving'; emit('saving');
   inflight = (async () => {
     try {
       const uniq = [...new Set(sums)];
       const summary = uniq.length <= 2 ? uniq.join(' • ') : `${uniq.slice(0, 2).join(' • ')} ve ${uniq.length - 2} değişiklik daha`;
-      const r = await api('/api/plan/ops', { method: 'POST', body: { ops, summary: summary || 'Plan güncellendi' } });
+      const r = await api('/api/plan/ops', { method: 'POST', body: { ops, summary: summary || 'Plan güncellendi' }, keepalive: unloading });
+      sending = [];
+      const missed = r.version !== prev + 1; // someone else saved in between: pull their changes too
       state.version = r.version; state.updatedAt = r.updatedAt; state.updatedBy = state.user && state.user.name;
       state.saving = queue.length ? 'pending' : 'saved';
       emit('saved');
+      if (missed && !unloading) { try { await loadPlan(); } catch { /* next poll */ } }
     } catch (e) {
-      state.saving = 'error';
-      emit('error');
-      if (e.status === 409 || e.status === 400) { await loadPlan(); emit('conflict', e.message); }
-      else { queue = ops.concat(queue); summaries = sums.concat(summaries); timer = setTimeout(flush, 4000); emit('retry', e.message); }
+      sending = [];
+      if (e.status === 401 || e.status === 403) { clearQueue(); state.saving = 'idle'; emit('denied', e.message); }
+      else if (e.status === 409 || e.status === 400) { state.saving = 'idle'; try { await loadPlan(); } catch { /* offline */ } emit('conflict', e.message); }
+      else { queue = ops.concat(queue); summaries = sums.concat(summaries); state.saving = 'error'; timer = setTimeout(flush, 4000); emit('retry', e.message); }
     } finally { inflight = null; }
   })();
   await inflight;
@@ -126,11 +136,16 @@ export function startPolling() {
     if (document.hidden || queue.length || inflight || !state.user) return;
     try {
       const v = await api('/api/plan/version');
-      if (v.version > state.version) { const by = v.updatedBy; await loadPlan(); emit('remote', by); }
+      if (v.version > state.version && !queue.length && !inflight) { const by = v.updatedBy; await loadPlan(); emit('remote', by); }
     } catch { /* offline for a moment */ }
   }, 15000);
 }
-window.addEventListener('beforeunload', (e) => { if (queue.length || inflight) { flush(); e.preventDefault(); e.returnValue = ''; } });
+let unloading = false;
+window.addEventListener('beforeunload', (e) => {
+  // a field still being typed in commits on blur
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  if (queue.length || inflight) { unloading = true; flush(); e.preventDefault(); e.returnValue = ''; setTimeout(() => { unloading = false; }, 3000); }
+});
 document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
 
 export const uid = (p) => p + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);

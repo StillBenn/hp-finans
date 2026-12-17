@@ -33,14 +33,15 @@ export function monthTable(key, rows, { yearLabel = 'Yıl', highlight } = {}) {
     const cells = r.values.map((v, m) => {
       if (r.edit && can) {
         const e = r.edit;
-        return h('td.mt-edit', { class: m === highlight ? 'hl' : '' }, numField({ value: v, kind: e.kind || 'eur', key: `${key}:${r.label}:${m}`, compact: true, min: e.min,
+        return h('td.mt-edit', { class: m === highlight ? 'hl' : '' }, numField({ value: v, kind: e.kind || 'eur', key: `${key}:${r.key ?? r.label}:${m}`, compact: true, min: e.min,
           integer: e.integer, label: `${r.label} • ${MONTHS[m]}`, placeholder: e.placeholder ? e.placeholder(m) : undefined,
           onCommit: (nv) => (e.commit ? e.commit(m, nv) : store.set(e.path(m), nv, e.what(m, nv))) }));
       }
-      const neg = (r.tone ? r.tone(v) : null) || (typeof v === 'number' && Math.round(v) < 0 && r.negRed !== false ? 'neg' : '');
-      return h('td', { class: [neg, m === highlight ? 'hl' : ''].filter(Boolean).join(' ') }, f(v));
+      const text = f(v);
+      const neg = (r.tone ? r.tone(v) : null) || (r.negRed !== false && text.startsWith('−') ? 'neg' : '');
+      return h('td', { class: [neg, m === highlight ? 'hl' : ''].filter(Boolean).join(' ') }, text);
     });
-    const totNeg = typeof tot === 'number' && Math.round(tot) < 0 && r.negRed !== false ? 'neg' : '';
+    const totNeg = typeof tot === 'number' && r.negRed !== false && f(tot).startsWith('−') ? 'neg' : '';
     return h('tr', { class: r.cls || '' },
       h('th.mt-label', { scope: 'row', title: r.hint || null }, h('span', r.label), r.hint ? h('em.mt-hint', r.hint) : null, r.badge || null),
       cells, h('td.mt-year', { class: totNeg }, tot == null ? '' : f(tot)));

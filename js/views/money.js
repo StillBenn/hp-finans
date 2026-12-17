@@ -85,7 +85,7 @@ export function cashflow() {
         { label: 'Ek finansman', values: plan.financing.map((v) => v || 0), hint: 'ortak katkısı, kredi',
           edit: { kind: 'eur', path: (m) => ['financing', m], what: (m, v) => `${MONTHS[m]} ek finansman: ${fmt.eur(v)}` } },
         { label: 'Ay sonu kasa', values: c.closing, total: 'last', cls: 'strong total' },
-        { label: 'Kalan rezerv', values: c.reserveLeft.map((v) => -v), total: 'last' },
+        { label: 'Ayrılan rezerv', values: c.reserveLeft, total: 'last', hint: 'kasadan ayrı tutulur' },
         { label: 'Serbest nakit', values: c.freeCash, total: 'last', cls: 'strong' },
         { label: 'Ay içi en derin açık', values: c.gapIntraMonth, total: 'max', hint: 'ödemeler tahsilattan önce' },
       ])));

@@ -43,6 +43,13 @@ export function settings() {
 }
 
 /* ---------- Kontrol ---------- */
+function safeLink(url) {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== 'https:') return null;
+    return h('a', { href: u.href, target: '_blank', rel: 'noopener noreferrer' }, u.hostname.replace('www.', ''), icon('chevron'));
+  } catch { return null; }
+}
 export function checks() {
   const { plan, result: r } = store.state;
   const rows = r.checks.map((c) => {
@@ -61,7 +68,7 @@ export function checks() {
     meta ? note(`“${meta.name}” bazı aylarda 0 girildiği için net bütçe, ${plan.checks.refDate} tarihli onaylı bütçeden farklı çıkabilir. Bu fark Excel dosyasında da aynen var; aylık tutarlar Giderler sayfasından düzenlenebilir.`) : null,
     card('Kaynaklar ve açık konular', { icon: 'info' },
       h('div.refs', (plan.refs || []).map((x) => h('div.ref', h('b', x.title), h('p', x.text),
-        x.url ? h('a', { href: x.url, target: '_blank', rel: 'noopener noreferrer' }, new URL(x.url).hostname.replace('www.', ''), icon('chevron')) : null)))));
+        safeLink(x.url))))));
 }
 
 /* ---------- Kullanıcılar ---------- */
@@ -159,7 +166,8 @@ export function resetUsersCache() { users.list = null; users.error = null; }
 const log = { items: null, loading: false, error: null, at: 0, open: new Set() };
 export async function loadLog(rerender) {
   log.loading = true;
-  try { log.items = (await store.api('/api/log?limit=150')).items; log.error = null; log.at = Date.now(); } catch (e) { log.error = e.message; }
+  try { log.items = (await store.api('/api/log?limit=150')).items; log.error = null; } catch (e) { log.error = e.message; }
+  log.at = Date.now();
   log.loading = false; rerender();
 }
 const showVal = (v) => (v == null ? 'boş' : typeof v === 'number' ? fmt.n2(v).replace(/,00$/, '') : typeof v === 'boolean' ? (v ? 'evet' : 'hayır') : typeof v === 'object' ? (v.name || v.company || (Array.isArray(v) ? 'liste' : 'kayıt')) : String(v));
@@ -197,6 +205,7 @@ export function account(ctx) {
       toast('Şifren değişti.', 'ok');
       u.mustChange = false;
       form.reset();
+      if (!store.state.plan) { try { await store.loadPlan(); } catch { /* shown on the next page */ } }
       ctx.rerender(true);
     } catch (err) { toast(err.message, 'error', 5000); }
     btn.disabled = false;

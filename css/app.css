@@ -574,3 +574,9 @@ textarea.txt { resize: vertical; min-height: 44px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
 }
+
+/* ===== Login: keep me signed in ===== */
+.remember { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; font-size: 13px; cursor: pointer; }
+.remember input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--accent); }
+.remember span { display: grid; }
+.remember em { font-style: normal; font-size: 11.5px; color: var(--text-dim); }
