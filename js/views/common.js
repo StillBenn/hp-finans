@@ -1,9 +1,9 @@
 /* Pieces every page uses: page header, the 12-month table and small edit helpers. */
-import { h, icon, numField, badge } from '../ui.js?v=28';
-import * as fmt from '../fmt.js?v=28';
-import * as store from '../store.js?v=28';
-import { MONTHS, MONTHS_SHORT } from '../model.js?v=28';
-import { sparkline, C } from '../charts.js?v=28';
+import { h, icon, numField, badge } from '../ui.js?v=30';
+import * as fmt from '../fmt.js?v=30';
+import * as store from '../store.js?v=30';
+import { MONTHS, MONTHS_SHORT } from '../model.js?v=30';
+import { sparkline, C } from '../charts.js?v=30';
 
 export const sum = (a) => a.reduce((s, v) => s + (v || 0), 0);
 export const editable = () => store.canEdit();
@@ -44,8 +44,8 @@ export function monthTable(key, rows, { yearLabel = 'Yıl', highlight, neutral }
     const totTone = typeof tot === 'number' ? signClass(r, tot, f(tot)) : '';
     // a small trend line beside the label when the row actually moves through the year
     const nums = r.values.map((v) => (typeof v === 'number' && isFinite(v) ? v : 0));
-    const moves = !r.edit && r.spark !== false && Math.max(...nums) - Math.min(...nums) > 0.5 && nums.filter((v) => Math.abs(v) > 0.5).length >= 3;
-    const spark = moves ? sparkline(nums, r.color || (totTone === 'neg' ? C.neg : totTone === 'pos' ? C.pos : '#7fb6ff'), { w: 44, hgt: 20 }) : null;
+    const moves = !r.edit && (r.spark || (r.spark !== false && /\b(strong|total)\b/.test(r.cls || ''))) && Math.max(...nums) - Math.min(...nums) > 0.5 && nums.filter((v) => Math.abs(v) > 0.5).length >= 3;
+    const spark = moves ? sparkline(nums, r.color || (totTone === 'neg' ? C.neg : totTone === 'pos' ? C.pos : '#7fb6ff'), { w: 40, hgt: 16 }) : null;
     const cells = r.values.map((v, m) => {
       if (r.edit && can) {
         const e = r.edit;

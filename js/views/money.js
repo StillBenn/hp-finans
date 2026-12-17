@@ -1,10 +1,10 @@
-import { h, icon, card, kpi, modal, segmented, toast } from '../ui.js?v=28';
-import * as fmt from '../fmt.js?v=28';
-import * as store from '../store.js?v=28';
-import { MONTHS, firstNegative, compute } from '../model.js?v=28';
-import { lineChart, barChart, legend, PALETTE, C } from '../charts.js?v=28';
-import { page, monthTable, note, sum, facts, editable } from './common.js?v=28';
-import { totalCost } from './overview.js?v=28';
+import { h, icon, card, kpi, modal, segmented, toast } from '../ui.js?v=30';
+import * as fmt from '../fmt.js?v=30';
+import * as store from '../store.js?v=30';
+import { MONTHS, firstNegative, compute } from '../model.js?v=30';
+import { lineChart, barChart, legend, PALETTE, C } from '../charts.js?v=30';
+import { page, monthTable, note, sum, facts, editable } from './common.js?v=30';
+import { totalCost } from './overview.js?v=30';
 
 /* ---------- Gelirler ---------- */
 export function revenue() {
@@ -126,19 +126,19 @@ export function cashflow() {
       actions: hasFin ? legend([{ name: 'Kasa', color: C.pos }, { name: 'Ek finansmansız', color: C.warn, dash: true }]) : null },
       lineChart({ series: [{ name: 'Kasa', color: C.line, values: c.closing, area: true },
         ...(hasFin ? [{ name: 'Ek finansmansız', color: C.warn, values: c.beforeFinancing, dash: true }] : [])],
-        negative: true, height: 300, markers: neg != null ? [{ index: neg, label: `${MONTHS[neg]}: eksi` }] : [] })),
+        negative: true, height: 300, markers: [...(neg != null ? [{ index: neg, label: `${MONTHS[neg]}: eksi` }] : []), ...(neg !== 11 ? [{ index: 11, label: `Yıl sonu ${fmt.eur(c.closing[11])}` }] : [])] })),
     card('Giren ve çıkan', { icon: 'scale', sub: 'Aylık nakit', actions: legend([{ name: 'Giren', color: C.revenue }, { name: 'Çıkan', color: C.cost }, { name: 'Net', color: C.net }]) },
       barChart({ series: [{ name: 'Giren', color: C.revenue, values: c.collections.map((v, m) => v + c.vatRefund[m]) },
         { name: 'Çıkan', color: C.cost, values: c.collections.map((v, m) => -(c.stripe[m] + c.commissions[m] + c.operatingPay[m] + c.taxPayments[m])) }], stacked: true,
       totalLabel: 'Net operasyon', totalSigned: true, line: { name: 'Net operasyon', color: C.net, values: c.netOperating }, lineInTip: false, height: 260 })),
     card('Nakit akış tablosu', { icon: 'grid', cls: 'quiet' },
       monthTable('cash', [
-        { label: 'Açılış', values: c.opening, total: 'first', cls: 'strong' },
+        { label: 'Açılış', values: c.opening, total: 'first', cls: 'strong', spark: false },
         { label: 'Kalan sermaye girişi', values: c.capitalIn },
         { label: 'Kişisel harcama iadesi', values: c.refundOut.map((v) => -v) },
         { label: 'Kuruluş giderleri', values: c.setupOut.map((v) => -v) },
         { section: 'Operasyon' },
-        { label: 'Tahsilat', values: c.collections },
+        { label: 'Tahsilat', values: c.collections, spark: true },
         { label: 'Stripe', values: c.stripe.map((v) => -v) },
         { label: 'Prim', values: c.commissions.map((v) => -v) },
         { label: 'Gider ödemeleri', values: c.operatingPay.map((v) => -v), hint: 'KDV dahil' },

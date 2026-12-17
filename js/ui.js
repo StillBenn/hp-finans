@@ -1,5 +1,5 @@
 /* Small DOM toolkit: element builder, filled icons, toasts, dialogs and the editable fields. */
-import * as fmt from './fmt.js?v=28';
+import * as fmt from './fmt.js?v=30';
 
 export function h(tag, attrs, ...kids) {
   // 'tag.class.class#id'
@@ -169,7 +169,7 @@ export function stepper({ value, onCommit, key, disabled, min = 0, label }) {
   const inp = field.querySelector('input');
   const bump = (d) => { const cur = fmt.parse(inp.value) || 0; const nv = Math.max(min, cur + d); inp.value = fmt.field(nv, 0); inp.dispatchEvent(new Event('change')); };
   return h('div.stepper', { class: disabled ? 'is-off' : '' },
-    h('button.step-btn', { type: 'button', disabled: !!disabled, 'aria-label': label + ' azalt', onclick: () => bump(-1), tabindex: '-1' }, icon('remove')),
+    h('button.step-btn', { type: 'button', disabled: !!disabled || (Number(value) || 0) <= min, 'aria-label': label + ' azalt', onclick: () => bump(-1), tabindex: '-1' }, icon('remove')),
     field,
     h('button.step-btn', { type: 'button', disabled: !!disabled, 'aria-label': label + ' artır', onclick: () => bump(1), tabindex: '-1' }, icon('add')));
 }

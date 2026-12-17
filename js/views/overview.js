@@ -1,10 +1,10 @@
-import { h, icon, card, stepper, segmented, select, badge } from '../ui.js?v=28';
-import * as fmt from '../fmt.js?v=28';
-import * as store from '../store.js?v=28';
-import { MONTHS, compute, firstNegative } from '../model.js?v=28';
-import { lineChart, barChart, donut, legend, PALETTE, C } from '../charts.js?v=28';
-import { page, monthTable, note, sum, monthOptions } from './common.js?v=28';
-import { openMembersMonth } from './members.js?v=28';
+import { h, icon, card, stepper, segmented, select, badge } from '../ui.js?v=30';
+import * as fmt from '../fmt.js?v=30';
+import * as store from '../store.js?v=30';
+import { MONTHS, compute, firstNegative } from '../model.js?v=30';
+import { lineChart, barChart, donut, legend, PALETTE, C } from '../charts.js?v=30';
+import { page, monthTable, note, sum, monthOptions } from './common.js?v=30';
+import { openMembersMonth } from './members.js?v=30';
 
 /* the scenario calculator keeps its numbers while you move around (not saved to the plan).
    null = the plan's own number for that month */
