@@ -1,9 +1,9 @@
-import { h, icon, card, kpi, numField, textField, select, toggle, confirmBox } from '../ui.js?v=8';
-import * as fmt from '../fmt.js?v=8';
-import * as store from '../store.js?v=8';
-import { MONTHS } from '../model.js?v=8';
-import { lineChart, legend, C } from '../charts.js?v=8';
-import { page, note, sum, editable, facts, monthOptions } from './common.js?v=8';
+import { h, icon, card, kpi, numField, textField, select, toggle, confirmBox } from '../ui.js?v=9';
+import * as fmt from '../fmt.js?v=9';
+import * as store from '../store.js?v=9';
+import { MONTHS } from '../model.js?v=9';
+import { lineChart, legend, C } from '../charts.js?v=9';
+import { page, note, sum, editable, facts, monthOptions } from './common.js?v=9';
 
 /* ---------- a small editable list (ledger, bank costs …) ---------- */
 export function listEditor({ key, path, rows, columns, newRow, title, total = 'eur' }) {

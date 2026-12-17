@@ -1,9 +1,10 @@
-import { h, icon, card, stepper, segmented, select, badge } from '../ui.js?v=8';
-import * as fmt from '../fmt.js?v=8';
-import * as store from '../store.js?v=8';
-import { MONTHS, compute, firstNegative } from '../model.js?v=8';
-import { lineChart, barChart, donut, legend, PALETTE, C } from '../charts.js?v=8';
-import { page, monthTable, note, sum, monthOptions } from './common.js?v=8';
+import { h, icon, card, stepper, segmented, select, badge } from '../ui.js?v=9';
+import * as fmt from '../fmt.js?v=9';
+import * as store from '../store.js?v=9';
+import { MONTHS, compute, firstNegative } from '../model.js?v=9';
+import { lineChart, barChart, donut, legend, PALETTE, C } from '../charts.js?v=9';
+import { page, monthTable, note, sum, monthOptions } from './common.js?v=9';
+import { openMembersMonth } from './members.js?v=9';
 
 /* the scenario calculator keeps its numbers while you move around (not saved to the plan).
    null = the plan's own number for that month */
@@ -92,7 +93,10 @@ function scenarioCard(plan, r, neg) {
                 : sm.need == null ? `${MONTHS[m]} sonunda kasa ${fmt.eur(-sm.closing)} eksikte kalır.`
                   : `Kasanın eksiye düşmemesi için ${fmt.count(sm.need)} ödeme yapan doktor daha gerekiyor.`),
               h('span', sm.changed ? `Plandaki ${MONTHS[m]} sonu kasa ${fmt.eur(sm.planClosing)}. Bu denemenin farkı ${fmt.eur(diff, { sign: true })}.`
-                : 'Ay başı kasa, giderler ve vergiler planın kendi rakamlarıdır.')))))));
+                : 'Ay başı kasa, giderler ve vergiler planın kendi rakamlarıdır.'),
+              !ok && sm.need && m > 0 ? h('span.qc-plan', `Bu doktorların ${MONTHS[m - 1]} ayında katılmış olması gerekir.`) : null,
+              !ok && sm.need && m > 0 ? h('button.link.qc-open', { type: 'button', onclick: () => openMembersMonth(m - 1) },
+                `${MONTHS[m - 1]} ayı üye planını aç`, icon('chevron')) : null))))));
 }
 
 let rerender = () => {};

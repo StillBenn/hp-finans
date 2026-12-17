@@ -377,6 +377,8 @@ textarea.txt { resize: vertical; min-height: 44px; }
 .qc-final.bad .qc-result .ic { color: var(--bad); }
 .qc-final.good .qc-result .ic { color: var(--good); }
 .qc-month { min-width: 130px; }
+.qc-result .qc-plan { margin-top: 6px; }
+.qc-result .qc-open { justify-self: start; margin-top: 8px; font-size: 14px; font-weight: 600; }
 
 .qc-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 26px; }
 .qc-inputs { display: grid; gap: 12px; align-content: start; }
@@ -510,6 +512,10 @@ textarea.txt { resize: vertical; min-height: 44px; }
 .amount-row .sel-wrap:has(.sel-cur) { flex: 0 0 100px; }
 .amount-row .sel-cur { padding-right: 30px; }
 .item-amount .sub, .item-pay .sub { font-size: 11.5px; color: var(--text-dim); }
+/* Secondary selects in item rows stay quiet until the row is hovered or the select is focused, so amounts scan first. */
+.item-main .sel { background: transparent; border-color: rgba(255, 255, 255, .07); transition: border-color .2s, background .2s; }
+.item:hover .item-main .sel, .item.open .item-main .sel { border-color: var(--line-strong); background: rgba(0, 7, 45, .4); }
+.item-main .sel:focus { border-color: var(--accent); background: rgba(0, 7, 45, .55); }
 .item-actions { display: flex; gap: 4px; justify-content: flex-end; }
 .item-detail { display: grid; gap: 16px; padding: 4px 18px 18px; border-top: 1px solid var(--line); margin-top: -4px; padding-top: 16px; }
 .detail-grid { display: grid; grid-template-columns: 180px 150px 170px minmax(0, 1fr) auto; gap: 18px; align-items: start; }

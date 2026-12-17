@@ -1,12 +1,14 @@
-import { h, icon, card, stepper, segmented, numField, badge, toast } from '../ui.js?v=8';
-import * as fmt from '../fmt.js?v=8';
-import * as store from '../store.js?v=8';
-import { MONTHS, MONTHS_SHORT, MEMBER_TYPES } from '../model.js?v=8';
-import { barChart, legend, PALETTE } from '../charts.js?v=8';
-import { page, monthTable, note, sum, editable } from './common.js?v=8';
-import { totalCost } from './overview.js?v=8';
+import { h, icon, card, stepper, segmented, numField, badge, toast } from '../ui.js?v=9';
+import * as fmt from '../fmt.js?v=9';
+import * as store from '../store.js?v=9';
+import { MONTHS, MONTHS_SHORT, MEMBER_TYPES } from '../model.js?v=9';
+import { barChart, legend, PALETTE } from '../charts.js?v=9';
+import { page, monthTable, note, sum, editable } from './common.js?v=9';
+import { totalCost } from './overview.js?v=9';
 
 const ui = { month: 0, mode: 'new', view: 'cards' };
+/** Opens the members page on a given month in "new members" mode (used by the overview scenario). */
+export function openMembersMonth(m) { ui.month = m; ui.mode = 'new'; location.hash = '#/uyeler'; }
 
 const typeLabel = { doctor: 'Bireysel doktor', hospital: 'Hastane', clinic: 'Klinik', packageOrg: 'Paket kurumu', packageDoctor: 'Paket doktoru' };
 const typeHint = {
