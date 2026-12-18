@@ -1,8 +1,8 @@
 /* Hand-built SVG charts: line/area, bars (grouped or stacked), donut and category bars.
    They size themselves to their box, redraw on resize, and every chart has a hover tooltip. */
-import { h, s, icon } from './ui.js?v=36';
-import * as fmt from './fmt.js?v=36';
-import { MONTHS } from './model.js?v=36';
+import { h, s, icon } from './ui.js?v=37';
+import * as fmt from './fmt.js?v=37';
+import { MONTHS } from './model.js?v=37';
 
 /* Categorical order for groups and sources, validated on the card surface (#0a1a4f, dark mode):
    lightness band, chroma, CVD and normal-vision separation all pass. Red and green are not in it:

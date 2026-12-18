@@ -1,10 +1,10 @@
-import { h, icon, card, stepper, segmented, numField, badge, toast, modal, select } from '../ui.js?v=36';
-import * as fmt from '../fmt.js?v=36';
-import * as store from '../store.js?v=36';
-import { MONTHS, MONTHS_SHORT, MEMBER_TYPES } from '../model.js?v=36';
-import { barChart, legend, PALETTE } from '../charts.js?v=36';
-import { page, monthTable, note, sum, editable } from './common.js?v=36';
-import { totalCost } from './overview.js?v=36';
+import { h, icon, card, stepper, segmented, numField, badge, toast, modal, select } from '../ui.js?v=37';
+import * as fmt from '../fmt.js?v=37';
+import * as store from '../store.js?v=37';
+import { MONTHS, MONTHS_SHORT, MEMBER_TYPES } from '../model.js?v=37';
+import { barChart, legend, PALETTE } from '../charts.js?v=37';
+import { page, monthTable, note, sum, editable } from './common.js?v=37';
+import { totalCost } from './overview.js?v=37';
 
 const ui = { month: 0, mode: 'new', view: 'cards' };
 /** Opens the members page on a given month in "new members" mode (used by the overview scenario). */
